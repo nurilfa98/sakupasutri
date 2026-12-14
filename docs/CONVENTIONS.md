@@ -251,6 +251,8 @@ HP                                   Desktop
   (`hooks/use-field-errors.ts`, sudah terpasang di `ActionForm` dan `ActionDialog`). Server
   Action mengembalikan `fieldError(...)`. Isian wajib cukup diberi `required`: tanda `*`
   merah di label muncul sendiri. Isian opsional tanpa tanda atau tulisan apa pun. Fokus isian hanya mengubah warna border, tanpa `ring`.
+- Form dikosongkan saat halamannya ditinggalkan (`hooks/use-on-leave.ts`). `ActionForm` dan
+  `ActionDialog` sudah melakukannya; state tambahan di luar keduanya memakai `useOnLeave`.
 - Loading selalu berupa skeleton dari `components/page-skeletons.tsx` (fallback
   `<Suspense>`). Halaman yang datanya berganti lewat URL (bulan, tab, filter) memberi
   `key` pada `<Suspense>`-nya.

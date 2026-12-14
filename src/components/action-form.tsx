@@ -21,20 +21,11 @@ import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { useActionResult } from "@/hooks/use-action-result";
 import { FieldEditContext, useFieldErrors, type FieldErrorOf } from "@/hooks/use-field-errors";
+import { useVisitKey } from "@/hooks/use-on-leave";
 import { notify } from "@/lib/notify";
 import type { ActionResult } from "@/types/action-result";
 
-export function ActionForm<T>({
-  action,
-  hidden,
-  submitLabel,
-  pendingLabel = "Menyimpan...",
-  successMessage,
-  successHref,
-  onSuccess,
-  children,
-  footer,
-}: {
+type ActionFormProps<T> = {
   action: (state: ActionResult<T> | undefined, formData: FormData) => Promise<ActionResult<T>>;
   // Nilai tetap yang ikut dikirim, misal { fundId }.
   hidden?: Record<string, string>;
@@ -46,7 +37,25 @@ export function ActionForm<T>({
   onSuccess?: (data: T) => void;
   children: (error: FieldErrorOf) => ReactNode;
   footer?: ReactNode;
-}) {
+};
+
+// Isian, pilihan, dan pesan error dikosongkan saat pindah halaman.
+export function ActionForm<T>(props: ActionFormProps<T>) {
+  const visit = useVisitKey();
+  return <ActionFormBody key={visit} {...props} />;
+}
+
+function ActionFormBody<T>({
+  action,
+  hidden,
+  submitLabel,
+  pendingLabel = "Menyimpan...",
+  successMessage,
+  successHref,
+  onSuccess,
+  children,
+  footer,
+}: ActionFormProps<T>) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState<ActionResult<T> | undefined, FormData>(action, undefined);
   const failure = state && !state.success ? state : undefined;

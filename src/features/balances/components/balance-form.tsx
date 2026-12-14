@@ -15,6 +15,7 @@ import { Money } from "@/components/money";
 import { NumberInput } from "@/components/number-input";
 import { Button } from "@/components/ui/button";
 import { ASSET_KIND_LABELS, OWNERSHIP_LABELS, OWNERSHIPS, type Ownership } from "@/features/assets/constants";
+import { useOnLeave } from "@/hooks/use-on-leave";
 import { notify } from "@/lib/notify";
 import { shortMonth } from "@/lib/periods";
 import { cn } from "@/lib/utils";
@@ -37,6 +38,7 @@ export function BalanceForm({
   const [selected, setSelected] = useState(defaultOwnership);
   const owner = owners.includes(selected) ? selected : owners[0];
   const [edits, setEdits] = useState<Record<string, number | null>>({});
+  useOnLeave(() => setEdits({}));
   const [pending, startTransition] = useTransition();
 
   const valueOf = (entry: BalanceEntry) => (entry.accountId in edits ? edits[entry.accountId] : initialOf(entry));

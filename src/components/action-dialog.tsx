@@ -31,6 +31,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldEditContext, useFieldErrors, type FieldErrorOf } from "@/hooks/use-field-errors";
+import { useOnLeave } from "@/hooks/use-on-leave";
 import type { ActionResult } from "@/types/action-result";
 
 export function ActionDialog({
@@ -70,6 +71,8 @@ export function ActionDialog({
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const { errorOf, setErrors, clearError, validate, handleChange } = useFieldErrors();
+  // Menutup dialog sekaligus membuang isiannya.
+  useOnLeave(() => setOpen(false));
   const iconOnly = !!icon && !showLabel;
 
   function handleOpenChange(next: boolean) {

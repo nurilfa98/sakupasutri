@@ -5,11 +5,13 @@
 import { useState } from "react";
 import { ActionForm } from "@/components/action-form";
 import { TextField } from "@/components/text-field";
+import { useOnLeave } from "@/hooks/use-on-leave";
 import { requestPasswordReset } from "../actions";
 import { CheckEmailNotice } from "./check-email-notice";
 
 export function ForgotPasswordForm() {
   const [sentTo, setSentTo] = useState<string | null>(null);
+  useOnLeave(() => setSentTo(null));
   if (sentTo) {
     return (
       <CheckEmailNotice>

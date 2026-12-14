@@ -10,11 +10,13 @@ import { ActionForm } from "@/components/action-form";
 import { CopyButton } from "@/components/copy-button";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
+import { useOnLeave } from "@/hooks/use-on-leave";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { createInvitation, type InvitationLink } from "../actions";
 
 export function InviteForm({ fund, inviterName }: { fund?: { id: string; name: string }; inviterName: string }) {
   const [link, setLink] = useState<InvitationLink | null>(null);
+  useOnLeave(() => setLink(null));
 
   if (link) {
     const message = fund

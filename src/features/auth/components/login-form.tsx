@@ -35,8 +35,15 @@ import { Input } from "@/components/ui/input";
 import { login } from "@/features/auth/actions";
 import { useActionResult } from "@/hooks/use-action-result";
 import { useFieldErrors } from "@/hooks/use-field-errors";
+import { useVisitKey } from "@/hooks/use-on-leave";
 
+// Isian dan pesan error dikosongkan saat pindah halaman.
 export function LoginForm({ next }: { next: string }) {
+  const visit = useVisitKey();
+  return <LoginFields key={visit} next={next} />;
+}
+
+function LoginFields({ next }: { next: string }) {
   const [state, formAction, pending] = useActionState(login, undefined);
 
   // React mengosongkan form otomatis setelah Server Action selesai.

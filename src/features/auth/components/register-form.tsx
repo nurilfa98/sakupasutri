@@ -8,12 +8,14 @@ import { useState } from "react";
 import { ActionForm } from "@/components/action-form";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
+import { useOnLeave } from "@/hooks/use-on-leave";
 import { withNext } from "@/lib/safe-path";
 import { register } from "../actions";
 import { CheckEmailNotice } from "./check-email-notice";
 
 export function RegisterForm({ next }: { next: string }) {
   const [sentTo, setSentTo] = useState<string | null>(null);
+  useOnLeave(() => setSentTo(null));
   if (sentTo) {
     return (
       <>

@@ -372,7 +372,8 @@ async function saveOwnPassword(account: Account, { sessionId, rememberMe }: Acti
 
 // Hook use-logout.ts memuat ulang halaman penuh setelah ini, sehingga tidak ada
 // sisa data user di memori browser (cacheComponents menyimpan halaman
-// sebelumnya secara tersembunyi lewat React <Activity>).
+// sebelumnya secara tersembunyi lewat React <Activity>). JANGAN memanggil
+// redirect() di sini: promise-nya jadi ditolak dan pemuatan ulang itu terlewat.
 export async function logout() {
   const { userId, sessionId } = await getSession();
   const account = userId ? await findUserCredentials(userId) : undefined;
@@ -389,7 +390,6 @@ export async function logout() {
   }
 
   await destroySession();
-  redirect("/login");
 }
 
 // ---------------------------------------------------------------------------

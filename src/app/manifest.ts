@@ -29,9 +29,9 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    // slate-50, sama dengan latar aplikasi mode terang (warna splash screen Android).
-    background_color: "#f8fafc",
-    theme_color: "#f8fafc",
+    // Sama dengan --background mode terang (warna splash screen Android).
+    background_color: "#fafaf7",
+    theme_color: "#fafaf7",
     icons: [
       {
         src: "/icons/icon-192.png",

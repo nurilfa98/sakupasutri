@@ -3,10 +3,10 @@
 //
 // - Hanya sesi MILIK AKUN YANG SEDANG LOGIN yang bisa dicabut (userId dicocokkan
 //   di query), tidak pernah sesi orang lain, termasuk oleh admin.
-// - Wajib memasukkan password. Ini melindungi kasus yang paling mungkin: HP atau
+// - Wajib memasukkan password (kecuali akun yang hanya memakai Google, karena
+//   tidak punya password). Ini melindungi kasus yang paling mungkin: HP atau
 //   laptop tertinggal dalam keadaan login. Orang yang memegangnya tidak bisa
-//   mengeluarkan perangkat pemilik tanpa tahu password. (Tidak melindungi bila
-//   passwordnya sendiri yang bocor; pemulihannya lewat reset password oleh admin.)
+//   mengeluarkan perangkat pemilik tanpa tahu password.
 // - Percobaan password salah dibatasi seperti login (login_attempts, kunci
 //   "sesi:<userId>" agar tidak ikut mengunci login akun itu).
 // - Perangkat ini sendiri keluar lewat tombol Keluar, bukan di sini.
@@ -36,6 +36,9 @@ const NOT_FOUND = { success: false, message: "Perangkat tidak ditemukan atau sud
 
 // null = password benar. Selain itu hasil yang langsung dikembalikan ke form.
 async function confirmPassword(actor: Actor, formData: FormData): Promise<ActionResult | null> {
+  const account = await findUserCredentials(actor.id);
+  if (account && !account.passwordHash) return null;
+
   const ip = await getClientIp();
   const key = `sesi:${actor.id}`;
   const limit = await checkLoginRateLimit(key, ip);
@@ -54,7 +57,6 @@ async function confirmPassword(actor: Actor, formData: FormData): Promise<Action
       fieldErrors: { password: ["Masukkan password Anda"] },
     };
   }
-  const account = await findUserCredentials(actor.id);
   if (!account || !(await verifyPassword(password, account.passwordHash))) {
     await recordLoginAttempt(key, ip, false);
     return {
@@ -89,7 +91,7 @@ export async function revokeSession(sessionId: string, formData: FormData): Prom
     newValues: { device: label },
     ipAddress: await getClientIp(),
   });
-  revalidatePath("/profile");
+  revalidatePath("/account/security");
   return { success: true, data: undefined };
 }
 
@@ -111,6 +113,6 @@ export async function revokeOtherSessions(formData: FormData): Promise<ActionRes
     newValues: { device: "Semua perangkat lain", devices: count },
     ipAddress: await getClientIp(),
   });
-  revalidatePath("/profile");
+  revalidatePath("/account/security");
   return { success: true, data: undefined };
 }

@@ -10,7 +10,6 @@
 // - https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
 
 import "server-only";
-import { randomInt } from "node:crypto";
 import bcrypt from "bcryptjs";
 
 // Cost factor: setiap +1 membuat hashing 2x lebih lama. 12 ≈ 200–300 ms,
@@ -24,11 +23,11 @@ export function hashPassword(plain: string) {
 // Hash palsu, dibuat sekali saat pertama dibutuhkan.
 let dummyHash: Promise<string> | undefined;
 
-// `hash` boleh kosong (user dengan email itu tidak ada). Kita tetap menjalankan
+// `hash` boleh kosong (user dengan email itu tidak ada, atau hanya memakai Google). Kita tetap menjalankan
 // bcrypt.compare terhadap hash palsu supaya waktu respon sama. Kalau tidak,
 // penyerang bisa menebak email mana yang terdaftar dari cepat/lambatnya respon
 // (timing attack / user enumeration).
-export async function verifyPassword(plain: string, hash: string | undefined) {
+export async function verifyPassword(plain: string, hash: string | null | undefined) {
   if (!hash) {
     dummyHash ??= bcrypt.hash("dummy-password", SALT_ROUNDS);
     await bcrypt.compare(plain, await dummyHash);
@@ -36,21 +35,4 @@ export async function verifyPassword(plain: string, hash: string | undefined) {
   }
 
   return bcrypt.compare(plain, hash);
-}
-
-// Huruf/angka yang mirip (0/O, 1/l/I) dibuang agar password sementara tidak
-// salah ketik saat disalin dari email.
-const TEMP_PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
-const TEMP_PASSWORD_LENGTH = 12;
-
-// Password sementara untuk user baru / setelah di-reset admin.
-// randomInt dari node:crypto memakai sumber acak yang aman untuk kriptografi;
-// Math.random() TIDAK aman karena hasilnya bisa ditebak.
-// 12 karakter dari 56 simbol ≈ 69 bit, jauh di atas kemampuan tebak online.
-export function generateTemporaryPassword() {
-  let password = "";
-  for (let i = 0; i < TEMP_PASSWORD_LENGTH; i++) {
-    password += TEMP_PASSWORD_ALPHABET[randomInt(TEMP_PASSWORD_ALPHABET.length)];
-  }
-  return password;
 }

@@ -5,8 +5,29 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1794648608017,
+      "when": 1797076801001,
       "tag": "0000_init",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797078673548,
+      "tag": "0001_subscriptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797225774768,
+      "tag": "0002_push_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797237144391,
+      "tag": "0003_temp_password",
       "breakpoints": true
     }
   ]

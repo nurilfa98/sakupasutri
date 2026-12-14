@@ -61,6 +61,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
@@ -91,6 +92,8 @@ export function createDataTableColumns<TData extends RowData>() {
 }
 
 const PAGE_SIZE = 10;
+// Baris skeleton selama data baru dimuat.
+const SKELETON_ROWS = [0, 1, 2, 3, 4];
 // Pilihan jumlah baris per halaman di footer (dropdown), bawaannya 10.
 export const PAGE_SIZE_OPTIONS = [10, 25, 50] as const;
 const PAGE_SIZE_ITEMS = PAGE_SIZE_OPTIONS.map((size) => ({ value: String(size), label: String(size) }));
@@ -124,7 +127,7 @@ export function DataTable<TData extends RowData>({
   filters?: ReactNode;
   // Jumlah filter yang sedang aktif, tampil sebagai angka di tombol Filter.
   activeFilterCount?: number;
-  // true selama data baru dimuat (misal setelah filter diganti): tabel diredupkan.
+  // true selama data baru dimuat (misal setelah filter diganti): baris diganti skeleton.
   pending?: boolean;
   emptyMessage?: string;
   // Baris per halaman di tampilan tabel (bawaan 10).
@@ -216,11 +219,10 @@ export function DataTable<TData extends RowData>({
       )}
 
       {renderCard && (
-        <div
-          className={cn("flex flex-col gap-3 transition-opacity md:hidden", pending && "opacity-60")}
-          aria-busy={pending}
-        >
-          {cardRows.length === 0 ? (
+        <div className="flex flex-col gap-3 md:hidden" aria-busy={pending}>
+          {pending ? (
+            SKELETON_ROWS.map((row) => <Skeleton key={row} className="h-20 w-full rounded-2xl" />)
+          ) : cardRows.length === 0 ? (
             <p className="rounded-lg border border-dashed bg-card p-6 text-center text-sm text-muted-foreground">
               {data.length === 0 ? emptyMessage : "Tidak ada data yang cocok."}
             </p>
@@ -243,14 +245,7 @@ export function DataTable<TData extends RowData>({
         </div>
       )}
 
-      <div
-        className={cn(
-          "rounded-lg border bg-card transition-opacity",
-          renderCard && "hidden md:block",
-          pending && "opacity-60",
-        )}
-        aria-busy={pending}
-      >
+      <div className={cn("rounded-lg border bg-card", renderCard && "hidden md:block")} aria-busy={pending}>
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((group) => (
@@ -286,7 +281,17 @@ export function DataTable<TData extends RowData>({
             ))}
           </TableHeader>
           <TableBody>
-            {rows.length === 0 ? (
+            {pending ? (
+              SKELETON_ROWS.map((row) => (
+                <TableRow key={row}>
+                  {table.getAllLeafColumns().map((column) => (
+                    <TableCell key={column.id} className={column.columnDef.meta?.className}>
+                      <Skeleton className="my-1 h-4 w-full max-w-32" />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : rows.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={table.getAllLeafColumns().length}
@@ -330,7 +335,8 @@ export function DataTable<TData extends RowData>({
                 <SelectTrigger size="sm" aria-label="Baris per halaman" className="w-16 bg-card">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                {/* Selebar tombolnya: lebar minimum bawaan dimatikan, dan daftar dibuka tepat di bawah tombol. */}
+                <SelectContent className="min-w-0" alignItemWithTrigger={false}>
                   {PAGE_SIZE_ITEMS.map((item) => (
                     <SelectItem key={item.value} value={item.value}>
                       {item.label}

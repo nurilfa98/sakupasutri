@@ -24,13 +24,16 @@ export const AUDIT_ACTIONS = {
   LOGOUT: { label: "Logout", category: "AUTH", tone: "pending" },
   SESSION_REVOKED: { label: "Keluarkan perangkat", category: "AUTH", tone: "warning" },
   PASSWORD_CHANGED: { label: "Ganti password", category: "AUTH", tone: "active" },
-  USER_CREATED: { label: "Tambah pengguna", category: "USER", tone: "success" },
-  USER_UPDATED: { label: "Ubah pengguna", category: "USER", tone: "active" },
+  PASSWORD_RESET: { label: "Buat password baru", category: "AUTH", tone: "active" },
+  USER_REGISTERED: { label: "Daftar akun", category: "AUTH", tone: "success" },
+  EMAIL_VERIFIED: { label: "Verifikasi email", category: "AUTH", tone: "success" },
+  GOOGLE_LINKED: { label: "Hubungkan Google", category: "AUTH", tone: "active" },
+  USER_UPDATED: { label: "Ubah profil", category: "USER", tone: "active" },
   USER_ACTIVATED: { label: "Aktifkan pengguna", category: "USER", tone: "success" },
   USER_DEACTIVATED: { label: "Nonaktifkan pengguna", category: "USER", tone: "danger" },
   USER_DELETED: { label: "Hapus pengguna", category: "USER", tone: "danger" },
-  USER_RESTORED: { label: "Pulihkan pengguna", category: "USER", tone: "success" },
-  USER_PASSWORD_RESET: { label: "Reset password", category: "USER", tone: "warning" },
+  SUBSCRIPTION_EXTENDED: { label: "Perpanjang langganan", category: "USER", tone: "success" },
+  SUBSCRIPTION_CANCELLED: { label: "Batalkan langganan", category: "USER", tone: "warning" },
 } as const satisfies Record<AuditAction, ActionInfo>;
 
 // Aksi lama yang tidak (lagi) dikenal tetap ditampilkan apa adanya.

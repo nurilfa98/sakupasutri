@@ -17,8 +17,7 @@ const PRIVATE_HEADERS = { "Cache-Control": "private, no-store", "X-Content-Type-
 
 export async function GET() {
   const user = await getCurrentUser();
-  // Belum selesai ganti password sementara: halaman lain pun belum bisa dibuka.
-  if (!user || user.mustChangePassword) {
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: PRIVATE_HEADERS });
   }
   const state = await getBellState(user.id);

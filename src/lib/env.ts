@@ -30,9 +30,16 @@ const envSchema = z.object({
   // agar `pnpm build` tidak gagal di mesin yang belum punya key.
   RESEND_API_KEY: optional(z.string().startsWith("re_", "RESEND_API_KEY harus diawali re_")),
   EMAIL_FROM: optional(z.string()),
-  // WhatsApp via Fonnte. Opsional dengan alasan yang sama seperti email:
-  // tanpa token, pesan hanya ditampilkan di terminal (lihat lib/whatsapp.ts).
-  FONNTE_TOKEN: optional(z.string()),
+  // Login dengan Google (lihat lib/auth/google.ts). Opsional: bila kosong, tombol
+  // "Masuk dengan Google" tidak ditampilkan dan login email tetap berjalan.
+  GOOGLE_CLIENT_ID: optional(
+    z.string().endsWith(".apps.googleusercontent.com", "GOOGLE_CLIENT_ID harus berakhiran .apps.googleusercontent.com"),
+  ),
+  GOOGLE_CLIENT_SECRET: optional(z.string()),
+  // Notifikasi HP / Web Push (lihat features/notifications/push.ts). Opsional: bila
+  // kosong, notifikasi hanya tampil di lonceng.
+  VAPID_PUBLIC_KEY: optional(z.string().regex(/^[\w-]{87}$/, "VAPID_PUBLIC_KEY tidak valid")),
+  VAPID_PRIVATE_KEY: optional(z.string().regex(/^[\w-]{43}$/, "VAPID_PRIVATE_KEY tidak valid")),
   // Zona waktu aplikasi, dipakai untuk menghitung "hari kalender" dan
   // menampilkan tanggal: Asia/Jakarta (WIB), Asia/Makassar (WITA), Asia/Jayapura (WIT).
   APP_TIMEZONE: z
@@ -45,8 +52,8 @@ const envSchema = z.object({
   R2_ACCESS_KEY_ID: optional(z.string()),
   R2_SECRET_ACCESS_KEY: optional(z.string()),
   R2_BUCKET: optional(z.string()),
-  // Kunci endpoint pembersihan harian /api/cron/cleanup (lihat
-  // app/api/cron/cleanup/route.ts). Tanpa kunci ini endpoint menolak semua request.
+  // Kunci endpoint terjadwal /api/cron/* (lihat lib/cron.ts). Tanpa kunci ini
+  // endpoint menolak semua request.
   CRON_SECRET: optional(z.string().min(16, "CRON_SECRET minimal 16 karakter")),
 });
 
@@ -64,4 +71,12 @@ export const env = envSchema
     const r2 = [value.R2_ACCOUNT_ID, value.R2_ACCESS_KEY_ID, value.R2_SECRET_ACCESS_KEY, value.R2_BUCKET];
     return r2.every(Boolean) || !r2.some(Boolean);
   }, "R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, dan R2_BUCKET harus diisi semua (atau dikosongkan semua)")
+  .refine(
+    (value) => !!value.GOOGLE_CLIENT_ID === !!value.GOOGLE_CLIENT_SECRET,
+    "GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET harus diisi keduanya (atau dikosongkan keduanya)",
+  )
+  .refine(
+    (value) => !!value.VAPID_PUBLIC_KEY === !!value.VAPID_PRIVATE_KEY,
+    "VAPID_PUBLIC_KEY dan VAPID_PRIVATE_KEY harus diisi keduanya (atau dikosongkan keduanya)",
+  )
   .parse(process.env);

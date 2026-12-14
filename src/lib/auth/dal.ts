@@ -5,6 +5,7 @@
 // lewat sini, bukan membaca cookie sendiri-sendiri.
 //
 // - Autentikasi = memastikan siapa Anda       → verifySession()
+//   (yang masih memakai password sementara hanya bisa membuka /change-password)
 // - Otorisasi   = memastikan Anda boleh apa   → requirePermission()
 //   (daftar "role apa boleh apa" ada di lib/auth/permissions.ts)
 //
@@ -20,7 +21,6 @@ import { cacheLife } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { sessions, users } from "@/lib/db/schema";
-import { notDeleted } from "@/lib/db/soft-delete";
 import { can, type Permission } from "./permissions";
 import { isRole, type Role } from "./roles";
 import { getSession } from "./session";
@@ -32,7 +32,6 @@ export type CurrentUser = {
   fullName: string;
   email: string;
   role: Role;
-  mustChangePassword: boolean;
 };
 
 // 'use cache: private' = cache khusus data milik satu user (membaca cookie).
@@ -43,7 +42,9 @@ export type CurrentUser = {
 //    disimpan di memori browser user itu sendiri. Hasilnya, saat menu
 //    diklik, konten halaman langsung tampil tanpa menunggu server.
 //
-// Hasilnya TIDAK disimpan di cache server (tidak bisa bocor ke user lain).
+// Di production hasilnya TIDAK disimpan di cache server. Di `pnpm dev` Next.js
+// menyimpannya sebentar di memori, jadi akun yang baru dinonaktifkan masih bisa
+// membuka halaman. Uji pencabutan akses dengan `pnpm build && pnpm start`.
 //
 // cacheLife("minutes") → stale 5 menit: browser boleh memakai hasil prefetch
 // paling lama 5 menit. Konsekuensinya, user yang dinonaktifkan masih bisa
@@ -54,7 +55,7 @@ export type CurrentUser = {
 // - node_modules/next/dist/docs/01-app/03-api-reference/01-directives/use-cache-private.md
 // - node_modules/next/dist/docs/01-app/03-api-reference/04-functions/cacheLife.md
 // - node_modules/next/dist/docs/01-app/02-guides/authentication-with-cache-components.md
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+async function readSessionUser(): Promise<(CurrentUser & { mustChangePassword: boolean }) | null> {
   "use cache: private";
   cacheLife("minutes");
 
@@ -63,7 +64,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
 
   // Cookie session tetap valid sampai kedaluwarsa walau user sudah
   // dinonaktifkan atau dihapus. Karena itu status user selalu dicek ulang ke
-  // database (is_active, deleted_at, session_version, dan baris sesi).
+  // database (is_active, session_version, dan baris sesi).
   const [user] = await db
     .select({
       id: users.id,
@@ -71,8 +72,8 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
       email: users.email,
       role: users.role,
       isActive: users.isActive,
-      mustChangePassword: users.mustChangePassword,
       sessionVersion: users.sessionVersion,
+      tempPasswordExpiresAt: users.tempPasswordExpiresAt,
       // Baris perangkat ini (tabel sessions); lewat join yang sama, jadi
       // tidak ada query tambahan.
       sessionRowId: sessions.id,
@@ -80,7 +81,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     })
     .from(users)
     .leftJoin(sessions, and(eq(sessions.id, sessionId), eq(sessions.userId, users.id)))
-    .where(and(eq(users.id, userId), notDeleted(users)))
+    .where(eq(users.id, userId))
     .limit(1);
 
   if (!user || !user.isActive) return null;
@@ -95,8 +96,24 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     fullName: user.fullName,
     email: user.email,
     role: user.role,
-    mustChangePassword: user.mustChangePassword,
+    mustChangePassword: user.tempPasswordExpiresAt !== null,
   };
+}
+
+// null = belum masuk, ATAU masih memakai password sementara. Yang kedua sengaja
+// dianggap belum masuk, sehingga pemanggil yang lupa mengeceknya tetap aman.
+export async function getCurrentUser(): Promise<CurrentUser | null> {
+  const user = await readSessionUser();
+  if (!user || user.mustChangePassword) return null;
+  return { id: user.id, fullName: user.fullName, email: user.email, role: user.role };
+}
+
+// Khusus halaman /change-password: user yang masih wajib mengganti password.
+export async function requirePasswordChange(next: string) {
+  const user = await readSessionUser();
+  if (!user) redirect(await loginUrl());
+  if (!user.mustChangePassword) redirect(next);
+  return { fullName: user.fullName, email: user.email };
 }
 
 // Cookie masih ada tetapi sesinya tidak berlaku lagi (dikeluarkan dari
@@ -110,19 +127,17 @@ async function loginUrl() {
 // Untuk halaman/aksi yang WAJIB login. redirect() bertipe `never`, jadi
 // setelah baris itu TypeScript tahu `user` pasti ada.
 //
-// User yang masih memakai password sementara diarahkan ke /change-password.
-// Karena semua page, layout, dan Server Action lewat fungsi ini, user tidak
-// bisa membuka/menjalankan apa pun sebelum mengganti password. Halaman
-// /change-password sendiri memakai getCurrentUser() agar tidak redirect loop.
+// Hak atas data keuangan (aset, dana titipan) diperiksa terpisah lewat
+// features/households/access.ts.
 export async function verifySession() {
   const user = await getCurrentUser();
-  if (!user) redirect(await loginUrl());
-  if (user.mustChangePassword) redirect("/change-password");
-  return user;
+  if (user) return user;
+  if ((await readSessionUser())?.mustChangePassword) redirect("/change-password");
+  redirect(await loginUrl());
 }
 
 // Untuk halaman yang hanya boleh dibuka user dengan permission tertentu.
-// Contoh: await requirePermission("user:manage") di halaman tambah pengguna.
+// Contoh: await requirePermission("user:manage") di halaman Pengguna.
 //
 // Next.js punya forbidden() untuk menampilkan halaman 403, tapi masih
 // eksperimental (butuh experimental.authInterrupts), jadi untuk sekarang

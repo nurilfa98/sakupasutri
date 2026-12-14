@@ -20,11 +20,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSession } from "@/lib/auth/session";
 
 // Halaman yang boleh dibuka tanpa login. Selain ini, semua wajib login.
-const PUBLIC_ROUTES = ["/login"];
+const PUBLIC_ROUTES = ["/login", "/register", "/forgot-password", "/reset-password"];
 // Awalan path publik yang tidak membawa cookie (webhook, cron, dst.). Amankan di
-// route-nya sendiri: /api/cron/ memakai CRON_SECRET. Tambahkan /api/webhooks/
-// di sini bila perlu.
-const PUBLIC_PREFIXES = ["/api/cron/"];
+// route-nya sendiri: /api/cron/ memakai CRON_SECRET, /api/auth/google/ memakai
+// state & PKCE, /invite/ hanya menampilkan undangan bila token-nya cocok.
+const PUBLIC_PREFIXES = ["/api/cron/", "/api/auth/google", "/invite/"];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -37,7 +37,12 @@ export async function proxy(request: NextRequest) {
   const { userId } = await getSession();
 
   if (!userId) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    // Setelah login, user dikembalikan ke halaman yang tadi dibuka.
+    const url = new URL("/login", request.url);
+    if (pathname !== "/" && request.method === "GET" && !pathname.startsWith("/api/")) {
+      url.searchParams.set("next", pathname);
+    }
+    return NextResponse.redirect(url);
   }
 
   return NextResponse.next();
@@ -54,7 +59,8 @@ export const config = {
   // Tanpa ini, CSS/JS/gambar halaman login ikut diblokir.
   // manifest.webmanifest (src/app/manifest.ts) diambil browser tanpa cookie,
   // jadi juga harus lolos agar aplikasi bisa dipasang ke layar utama HP.
+  // sw.js (public/sw.js) diperiksa ulang browser walau sesi sudah habis.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

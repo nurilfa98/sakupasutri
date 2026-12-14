@@ -8,12 +8,15 @@
 //
 // Ditulis hanya saat login, logout, dan pencabutan (bukan di setiap request)
 // agar ringan di database.
+//
+// Perangkat yang keluar atau dikeluarkan juga berhenti menerima notifikasi HP
+// (push_devices dihapus di sini, di satu tempat).
 
 import "server-only";
 import { and, desc, eq, gt, inArray, isNull, lt, ne } from "drizzle-orm";
 import { io } from "next/cache";
 import { db } from "@/lib/db";
-import { sessions } from "@/lib/db/schema";
+import { pushDevices, sessions } from "@/lib/db/schema";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Executor = typeof db | Transaction;
@@ -60,14 +63,37 @@ export async function openSession(input: OpenSessionInput) {
 
     await tx.insert(sessions).values({ id: sessionId, ...input });
 
+    // Browser yang dipakai bergantian: kabar akun sebelumnya tidak boleh muncul
+    // di layar orang yang sekarang masuk.
+    await tx
+      .delete(pushDevices)
+      .where(and(eq(pushDevices.deviceId, input.deviceId), ne(pushDevices.userId, input.userId)));
+
     const active = await tx
-      .select({ id: sessions.id })
+      .select({ id: sessions.id, deviceId: sessions.deviceId })
       .from(sessions)
       .where(and(eq(sessions.userId, input.userId), isNull(sessions.revokedAt), gt(sessions.expiresAt, now)))
       .orderBy(desc(sessions.createdAt));
-    const surplus = active.slice(MAX_ACTIVE_SESSIONS).map((row) => row.id);
+    const surplus = active.slice(MAX_ACTIVE_SESSIONS);
     if (surplus.length > 0) {
-      await tx.update(sessions).set({ revokedAt: now, revokedReason: "LIMIT" }).where(inArray(sessions.id, surplus));
+      await tx
+        .update(sessions)
+        .set({ revokedAt: now, revokedReason: "LIMIT" })
+        .where(
+          inArray(
+            sessions.id,
+            surplus.map((row) => row.id),
+          ),
+        );
+      await tx.delete(pushDevices).where(
+        and(
+          eq(pushDevices.userId, input.userId),
+          inArray(
+            pushDevices.deviceId,
+            surplus.map((row) => row.deviceId),
+          ),
+        ),
+      );
     }
     return isNew;
   });
@@ -87,8 +113,10 @@ export async function revokeSessionOf(
     .update(sessions)
     .set({ revokedAt: new Date(), revokedReason: reason })
     .where(and(eq(sessions.id, sessionId), eq(sessions.userId, userId), isNull(sessions.revokedAt)))
-    .returning({ deviceLabel: sessions.deviceLabel });
-  return row?.deviceLabel ?? null;
+    .returning({ deviceLabel: sessions.deviceLabel, deviceId: sessions.deviceId });
+  if (!row) return null;
+  await executor.delete(pushDevices).where(and(eq(pushDevices.userId, userId), eq(pushDevices.deviceId, row.deviceId)));
+  return row.deviceLabel;
 }
 
 // Sesi ini masih berlaku (ada, belum dicabut, belum kedaluwarsa)? Dipakai
@@ -132,6 +160,14 @@ export async function revokeOtherSessionsOf(
       ),
     )
     .returning({ id: sessions.id });
+
+  // Termasuk perangkat yang sesinya sudah habis sendiri.
+  const [kept] = keepSessionId
+    ? await executor.select({ deviceId: sessions.deviceId }).from(sessions).where(eq(sessions.id, keepSessionId))
+    : [];
+  await executor
+    .delete(pushDevices)
+    .where(and(eq(pushDevices.userId, userId), kept ? ne(pushDevices.deviceId, kept.deviceId) : undefined));
   return rows.length;
 }
 

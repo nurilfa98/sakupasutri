@@ -1,114 +1,57 @@
-// Tombol "Reset password", "Nonaktifkan/Aktifkan", dan "Hapus" di halaman
-// detail pengguna. Semuanya berdampak besar, jadi selalu meminta konfirmasi
-// lewat ActionDialog (components/action-dialog.tsx); hasilnya tampil sebagai
-// toast. Hanya ditampilkan untuk pengelola (user:manage) dan bukan untuk akun
-// sendiri.
-//
-// Referensi:
-// - https://ui.shadcn.com/docs/components/alert-dialog
-// - node_modules/next/dist/docs/01-app/01-getting-started/07-mutating-data.md
-//   (bagian "Event Handlers")
+// Tombol "Nonaktifkan/Aktifkan" dan "Hapus permanen" di detail pengguna (admin
+// platform). Menghapus meminta email akunnya diketik ulang.
 
 "use client";
 
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
 import { ActionDialog } from "@/components/action-dialog";
-import { deleteUser, resetUserPassword, restoreUser, setUserActive } from "../actions";
-import type { UserDetail } from "../queries";
+import { ActionRow } from "@/components/action-row";
+import { TextField } from "@/components/text-field";
+import { deleteUser, setUserActive } from "../actions";
 
-export function UserAccountActions({ user }: { user: UserDetail }) {
+export function UserAccountActions({
+  user,
+  impact,
+}: {
+  user: { id: string; fullName: string; email: string; isActive: boolean };
+  impact: string; // kalimat tentang data apa saja yang ikut hilang
+}) {
   const router = useRouter();
-
   return (
-    <div className="flex flex-col gap-4">
-      <ActionRow
-        title="Reset password"
-        description={
-          user.isActive
-            ? "Kirim password sementara baru ke email pengguna. Pengguna akan keluar dari semua perangkat."
-            : "Aktifkan akun terlebih dahulu untuk me-reset password."
-        }
-      >
-        <ActionDialog
-          label="Reset password"
-          variant="outline"
-          disabled={!user.isActive}
-          title={`Reset password ${user.fullName}?`}
-          description={`Password lama tidak berlaku lagi. Password sementara dikirim ke ${user.email}.`}
-          confirmLabel="Reset password"
-          successMessage={`Password sementara baru sudah dikirim ke ${user.email}.`}
-          onConfirm={() => resetUserPassword(user.id)}
-        />
-      </ActionRow>
-
+    <div className="flex flex-col gap-6">
       <ActionRow
         title={user.isActive ? "Nonaktifkan akun" : "Aktifkan akun"}
         description={
           user.isActive
-            ? "Pengguna tidak bisa login, dan sesi yang sedang berjalan langsung berhenti. Data & riwayatnya tetap tersimpan."
-            : "Pengguna bisa login kembali dengan password terakhirnya."
+            ? "Pengguna langsung keluar dan tidak bisa masuk. Datanya tetap tersimpan."
+            : "Pengguna bisa masuk lagi seperti biasa."
         }
       >
         <ActionDialog
           label={user.isActive ? "Nonaktifkan" : "Aktifkan"}
-          variant={user.isActive ? "destructive" : "outline"}
+          variant="outline"
           title={user.isActive ? `Nonaktifkan ${user.fullName}?` : `Aktifkan ${user.fullName}?`}
-          description={
-            user.isActive
-              ? "Pengguna langsung tidak bisa memakai aplikasi. Anda bisa mengaktifkannya kembali kapan saja."
-              : "Pengguna bisa login kembali."
-          }
+          description={user.isActive ? "Anda bisa mengaktifkannya kembali kapan saja." : "Pengguna bisa masuk lagi."}
           confirmLabel={user.isActive ? "Nonaktifkan" : "Aktifkan"}
           successMessage={user.isActive ? "Akun dinonaktifkan." : "Akun diaktifkan kembali."}
           onConfirm={() => setUserActive(user.id, !user.isActive)}
         />
       </ActionRow>
 
-      <ActionRow
-        title="Hapus akun"
-        description="Pengguna dikeluarkan dari semua perangkat dan hilang dari daftar. Data & riwayatnya tetap tersimpan dan akun bisa dipulihkan dari tab Terhapus."
-      >
+      <ActionRow title="Hapus permanen" description={impact}>
         <ActionDialog
-          label="Hapus"
+          label="Hapus akun"
           variant="destructive"
-          title={`Hapus ${user.fullName}?`}
-          description="Pengguna langsung tidak bisa memakai aplikasi. Anda bisa memulihkannya dari tab Terhapus."
-          confirmLabel="Hapus"
-          successMessage="Pengguna dihapus."
-          onConfirm={() => deleteUser(user.id)}
+          title={`Hapus ${user.fullName} selamanya?`}
+          description={`${impact} Tindakan ini tidak bisa dibatalkan. Ketik ${user.email} untuk melanjutkan.`}
+          confirmLabel="Hapus selamanya"
+          successMessage="Akun dan datanya dihapus."
+          onConfirm={(formData) => deleteUser(user.id, formData)}
           onSuccess={() => router.push("/users")}
-        />
+        >
+          {(error) => <TextField name="email" label="Email akun" autoComplete="off" required error={error("email")} />}
+        </ActionDialog>
       </ActionRow>
-    </div>
-  );
-}
-
-// Dipakai halaman detail untuk pengguna yang sudah dihapus.
-export function UserRestoreAction({ user }: { user: UserDetail }) {
-  return (
-    <ActionRow title="Pulihkan akun" description="Pengguna muncul kembali di daftar dan bisa login lagi.">
-      <ActionDialog
-        label="Pulihkan"
-        variant="outline"
-        title={`Pulihkan ${user.fullName}?`}
-        description="Akun kembali aktif seperti sebelum dihapus."
-        confirmLabel="Pulihkan"
-        successMessage="Pengguna dipulihkan."
-        onConfirm={() => restoreUser(user.id)}
-      />
-    </ActionRow>
-  );
-}
-
-function ActionRow({ title, description, children }: { title: string; description: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-col gap-0.5">
-        <p className="text-sm font-medium">{title}</p>
-        <p className="text-sm text-muted-foreground">{description}</p>
-      </div>
-      <div className="shrink-0">{children}</div>
     </div>
   );
 }

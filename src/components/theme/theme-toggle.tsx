@@ -8,7 +8,7 @@
 
 "use client";
 
-import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
+import { MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,12 +18,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-const THEMES = [
-  { value: "light", label: "Terang", icon: SunIcon },
-  { value: "dark", label: "Gelap", icon: MoonIcon },
-  { value: "system", label: "Sistem", icon: MonitorIcon },
-] as const;
+import { THEMES } from "./themes";
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();

@@ -14,7 +14,7 @@
 // - https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html
 
 import "server-only";
-import { and, count, eq, gte, min, type SQL } from "drizzle-orm";
+import { and, count, eq, gte, lt, min, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { loginAttempts } from "@/lib/db/schema";
 
@@ -57,6 +57,33 @@ export async function checkLoginRateLimit(email: string, ip: string | null): Pro
   }
 
   return { limited: false };
+}
+
+// Batas untuk satu kunci bebas, misal "reset:<email>" atau "daftar:<ip>". Catat
+// setiap pemakaian dengan recordLoginAttempt(key, null, false).
+export async function checkKeyRateLimit(key: string, max = MAX_FAILURES_PER_EMAIL): Promise<RateLimitResult> {
+  const since = new Date(Date.now() - WINDOW_MS);
+  const [row] = await db
+    .select({ total: count(), oldest: min(loginAttempts.createdAt) })
+    .from(loginAttempts)
+    .where(and(eq(loginAttempts.email, key), eq(loginAttempts.success, false), gte(loginAttempts.createdAt, since)));
+  if (!row?.oldest || row.total < max) return { limited: false };
+  const remainingMs = row.oldest.getTime() + WINDOW_MS - Date.now();
+  return {
+    limited: true,
+    retryAfterMinutes: Math.max(1, Math.ceil(remainingMs / 60_000)),
+    retryAfterSeconds: Math.max(1, Math.ceil(remainingMs / 1000)),
+  };
+}
+
+// Dipanggil cron harian app/api/cron/cleanup/route.ts.
+export async function purgeOldLoginAttempts(now = new Date()) {
+  const cutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const rows = await db
+    .delete(loginAttempts)
+    .where(lt(loginAttempts.createdAt, cutoff))
+    .returning({ id: loginAttempts.id });
+  return rows.length;
 }
 
 export async function recordLoginAttempt(email: string, ip: string | null, success: boolean) {

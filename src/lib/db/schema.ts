@@ -2,13 +2,15 @@
 // drizzle-kit membuat file migration di database/migrations (pnpm db:generate),
 // dan Drizzle memberi tipe otomatis untuk setiap query.
 //
-// Aturan penamaan tabel, kolom, index, dan soft delete: docs/CONVENTIONS.md.
-// Ringkasnya:
+// Aturan penamaan dan penghapusan data: docs/CONVENTIONS.md. Ringkasnya:
 // - Tabel snake_case jamak; kolom snake_case di DB, camelCase di Drizzle.
 // - Foreign key = <nama_tabel_tunggal>_id (user_id). Kolom pelaku standar
-//   created_by / updated_by / deleted_by (tanpa _id) berisi id user.
+//   created_by / updated_by (tanpa _id) berisi id user.
 // - Index idx_<tabel>_<kolom>, unique uq_<tabel>_<kolom>, check ck_<tabel>_<nama>.
-// - Tabel bisnis memakai auditColumns() (termasuk soft delete deleted_at).
+// - TIDAK ada soft delete dan TIDAK ada cascade. Semua foreign key RESTRICT:
+//   data yang sudah dipakai tabel lain ditolak saat dihapus. Satu-satunya jalan
+//   menghapus semuanya adalah hapus akun (features/users/service.ts).
+// - Uang = bigint dalam rupiah utuh (tanpa sen).
 //
 // Catatan: file ini dibaca drizzle-kit di luar Next.js, jadi JANGAN memakai
 // alias "@/" di sini (pakai import relatif).
@@ -20,8 +22,10 @@
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  bigint,
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
@@ -31,6 +35,8 @@ import {
   uniqueIndex,
   varchar,
 } from "drizzle-orm/pg-core";
+import { ASSET_KINDS, OWNERSHIPS } from "../../features/assets/constants";
+import { FUND_CATEGORIES } from "../../features/funds/constants";
 import { ROLES } from "../auth/roles";
 
 // ---------------------------------------------------------------------------
@@ -50,25 +56,45 @@ const timestamptz = (name: string) => timestamp(name, { withTimezone: true });
 
 const createdAt = () => timestamptz("created_at").notNull().defaultNow();
 
-// Referensi ke users.id. Memakai AnyPgColumn agar tabel users boleh merujuk
-// dirinya sendiri (created_by dst) tanpa error tipe sirkular.
-const userRef = (name: string) => varchar(name, { length: 36 }).references((): AnyPgColumn => users.id);
-
-// Kolom standar SEMUA tabel bisnis (docs/CONVENTIONS.md, bagian "Kolom standar").
-// Tabel log/sesi/notifikasi tidak memakainya (lihat "Tabel tanpa soft delete").
-const auditColumns = () => ({
-  createdAt: createdAt(),
-  // DEFAULT di SQL hanya terisi saat INSERT. $onUpdate membuat Drizzle
-  // mengisi ulang kolom ini di setiap UPDATE.
-  updatedAt: timestamptz("updated_at")
+// DEFAULT di SQL hanya terisi saat INSERT. $onUpdate membuat Drizzle mengisi
+// ulang kolom ini di setiap UPDATE.
+const updatedAt = () =>
+  timestamptz("updated_at")
     .notNull()
     .defaultNow()
-    .$onUpdate(() => new Date()),
+    .$onUpdate(() => new Date());
+
+// Foreign key RESTRICT ke kolom id tabel lain. Memakai AnyPgColumn agar tabel
+// boleh saling merujuk tanpa error tipe sirkular.
+const reference = (name: string, target: () => AnyPgColumn) =>
+  varchar(name, { length: 36 }).references(target, { onDelete: "restrict" });
+
+const userRef = (name: string) => reference(name, () => users.id);
+
+// Uang dalam rupiah utuh. mode "number" aman sampai 9 kuadriliun rupiah.
+const rupiah = (name: string) => bigint(name, { mode: "number" });
+
+// Tanggal kalender tanpa jam, berupa teks "2026-12-01".
+const calendarDate = (name: string) => date(name, { mode: "string" });
+
+// Daftar nilai untuk CHECK constraint, dibuat dari konstanta yang sama dengan
+// yang dipakai form dan validasi.
+const inList = (column: string, values: readonly string[]) =>
+  sql.raw(`"${column}" IN (${values.map((value) => `'${value}'`).join(", ")})`);
+
+// Kolom standar SEMUA tabel bisnis (docs/CONVENTIONS.md, bagian "Kolom standar").
+// Pelaku menjadi NULL bila akunnya dihapus admin platform.
+const auditColumns = () => ({
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
   createdBy: userRef("created_by"),
   updatedBy: userRef("updated_by"),
-  // Soft delete: NULL = data aktif. Helper query ada di lib/db/soft-delete.ts.
-  deletedAt: timestamptz("deleted_at"),
-  deletedBy: userRef("deleted_by"),
+});
+
+// Foto bukti (nota, kuitansi, bukti transfer) di lib/storage.ts.
+const proofColumns = () => ({
+  proofKey: varchar("proof_key", { length: 200 }),
+  proofType: varchar("proof_type", { length: 50 }),
 });
 
 // ---------------------------------------------------------------------------
@@ -83,32 +109,55 @@ export const users = pgTable(
     id: id(),
     fullName: varchar("full_name", { length: 100 }).notNull(),
     email: varchar("email", { length: 100 }).notNull(),
-    phoneNumber: varchar("phone_number", { length: 20 }),
-    passwordHash: varchar("password_hash", { length: 255 }).notNull(),
+    // NULL = belum pernah masuk. Terisi saat pertama masuk, karena password
+    // sementaranya hanya bisa didapat dari kotak masuk email itu.
+    emailVerifiedAt: timestamptz("email_verified_at"),
+    // NULL = akun hanya memakai login Google.
+    passwordHash: varchar("password_hash", { length: 255 }),
+    // Terisi = password_hash berisi password SEMENTARA buatan sistem: berlaku sampai
+    // waktu ini dan wajib diganti sebelum memakai aplikasi. NULL = password sendiri.
+    tempPasswordExpiresAt: timestamptz("temp_password_expires_at"),
+    // "sub" dari Google: id akun Google yang tidak pernah berubah walau
+    // emailnya diganti. NULL = belum pernah login lewat Google.
+    googleSubject: varchar("google_subject", { length: 255 }),
     role: varchar("role", { length: 20 }).notNull().default("USER"),
-    // false = dinonaktifkan sementara (tidak bisa login, data tetap tampil).
-    // BEDA dengan deleted_at (dihapus). Jangan dicampur.
+    // false = dinonaktifkan admin platform (tidak bisa login, data tetap ada).
     isActive: boolean("is_active").notNull().default(true),
-    // true = password masih sementara (baru dibuat/di-reset admin), user wajib
-    // menggantinya sebelum bisa memakai aplikasi.
-    mustChangePassword: boolean("must_change_password").notNull().default(false),
     // Disimpan juga di cookie session. Setiap password diganti/di-reset, angka
     // ini dinaikkan sehingga semua session lama (di HP/laptop lain) tidak
     // berlaku lagi. Lihat lib/auth/dal.ts.
     sessionVersion: integer("session_version").notNull().default(0),
-    ...auditColumns(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
   },
   (t) => [
-    // Partial unique: email milik user yang sudah dihapus boleh dipakai lagi.
-    uniqueIndex("uq_users_email")
-      .on(t.email)
-      .where(sql`${t.deletedAt} IS NULL`),
-    // Hanya boleh ada SATU akun Developer aktif. Dijaga di database (bukan hanya
-    // di skrip) supaya tidak bisa terbentuk dua akun lewat jalur mana pun.
-    uniqueIndex("uq_users_role_developer")
+    uniqueIndex("uq_users_email").on(t.email),
+    uniqueIndex("uq_users_google_subject").on(t.googleSubject),
+    // Hanya boleh ada SATU superadmin (admin platform).
+    uniqueIndex("uq_users_role_superadmin")
       .on(t.role)
-      .where(sql`${t.role} = 'DEVELOPER' AND ${t.deletedAt} IS NULL`),
-    check("ck_users_role", sql.raw(`"role" IN (${ROLES.map((role) => `'${role}'`).join(", ")})`)),
+      .where(sql`${t.role} = 'SUPERADMIN'`),
+    check("ck_users_role", inList("role", ROLES)),
+  ],
+);
+
+// Token sekali pakai yang dikirim lewat email. Yang disimpan hanya hash-nya,
+// sehingga isi database tidak bisa dipakai untuk mengambil alih akun.
+export const authTokens = pgTable(
+  "auth_tokens",
+  {
+    id: id(),
+    userId: userRef("user_id").notNull(),
+    purpose: varchar("purpose", { length: 20 }).notNull(), // RESET_PASSWORD
+    tokenHash: varchar("token_hash", { length: 64 }).notNull(),
+    expiresAt: timestamptz("expires_at").notNull(),
+    usedAt: timestamptz("used_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("uq_auth_tokens_token_hash").on(t.tokenHash),
+    index("idx_auth_tokens_user_id").on(t.userId),
+    check("ck_auth_tokens_purpose", sql`${t.purpose} IN ('RESET_PASSWORD')`),
   ],
 );
 
@@ -120,15 +169,12 @@ export const users = pgTable(
 // tidak di setiap request.
 //
 // device_id = ID acak browser (cookie tahan lama): login ulang dari browser
-// yang sama bukan "perangkat baru". Baris kedaluwarsa dibersihkan berkala
-// (hard delete, tanpa soft delete).
+// yang sama bukan "perangkat baru". Baris kedaluwarsa dibersihkan berkala.
 export const sessions = pgTable(
   "sessions",
   {
     id: varchar("id", { length: 36 }).primaryKey(),
-    userId: varchar("user_id", { length: 36 })
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    userId: userRef("user_id").notNull(),
     deviceId: varchar("device_id", { length: 36 }).notNull(),
     // Hasil baca User-Agent, mis. "Chrome di Android".
     deviceLabel: varchar("device_label", { length: 120 }).notNull(),
@@ -147,14 +193,15 @@ export const sessions = pgTable(
   ],
 );
 
-// Catatan setiap percobaan login, dipakai untuk rate limiting. Dipisah dari
-// audit_logs karena isinya banyak, bisa dari email yang tidak terdaftar, dan
-// boleh dibersihkan berkala (misalnya data > 30 hari dihapus).
+// Catatan setiap percobaan login/daftar/lupa password, dipakai untuk rate
+// limiting. Dipisah dari audit_logs karena isinya banyak, bisa dari email yang
+// tidak terdaftar, dan dibersihkan berkala.
 export const loginAttempts = pgTable(
   "login_attempts",
   {
     id: id(),
-    email: varchar("email", { length: 100 }).notNull(),
+    // Email, atau kunci lain berawalan seperti "reset:<email>".
+    email: varchar("email", { length: 150 }).notNull(),
     ipAddress: varchar("ip_address", { length: 45 }),
     success: boolean("success").notNull(),
     createdAt: createdAt(),
@@ -168,18 +215,283 @@ export const loginAttempts = pgTable(
 );
 
 // ---------------------------------------------------------------------------
-// Log (append-only, tanpa soft delete)
+// Ruang Keluarga (suami & istri)
 // ---------------------------------------------------------------------------
 
-// Jejak audit: siapa melakukan apa, terhadap data apa, kapan, dari mana.
-// Baris di tabel ini tidak boleh diubah atau dihapus oleh aplikasi.
+// Wadah data satu pasangan. Semua aset dan dana titipan menempel ke sini.
+export const households = pgTable("households", {
+  id: id(),
+  name: varchar("name", { length: 60 }).notNull(),
+  // Hari terakhir masa coba (features/subscriptions/period.ts).
+  trialEndsOn: calendarDate("trial_ends_on").notNull(),
+  // Terisi saat suami/istri meminta perpanjangan; dikosongkan setelah diperpanjang.
+  renewalRequestedAt: timestamptz("renewal_requested_at"),
+  ...auditColumns(),
+});
+
+// Langganan tahunan yang sudah dibayar, satu baris per perpanjangan. Pelakunya
+// admin platform. Masa aktif = yang paling akhir dari masa coba dan tabel ini.
+export const subscriptions = pgTable(
+  "subscriptions",
+  {
+    id: id(),
+    householdId: reference("household_id", () => households.id).notNull(),
+    startsOn: calendarDate("starts_on").notNull(),
+    endsOn: calendarDate("ends_on").notNull(),
+    ...auditColumns(),
+  },
+  (t) => [
+    uniqueIndex("uq_subscriptions_household_id_starts_on").on(t.householdId, t.startsOn),
+    check("ck_subscriptions_ends_on", sql`${t.endsOn} >= ${t.startsOn}`),
+  ],
+);
+
+// Anggota Ruang Keluarga: melihat SEMUA data di dalamnya. Keluarga besar TIDAK
+// pernah ada di tabel ini (mereka di fund_viewers), dan itulah yang membuat
+// aset tidak bisa mereka buka.
+export const householdMembers = pgTable(
+  "household_members",
+  {
+    id: id(),
+    householdId: reference("household_id", () => households.id).notNull(),
+    userId: userRef("user_id").notNull(),
+    memberRole: varchar("member_role", { length: 10 }).notNull(), // OWNER | MEMBER
+    spouse: varchar("spouse", { length: 10 }).notNull(), // HUSBAND | WIFE
+    createdAt: createdAt(),
+  },
+  (t) => [
+    // Satu akun hanya punya satu Ruang Keluarga.
+    uniqueIndex("uq_household_members_user_id").on(t.userId),
+    // Satu suami dan satu istri per Ruang Keluarga.
+    uniqueIndex("uq_household_members_household_id_spouse").on(t.householdId, t.spouse),
+    check("ck_household_members_member_role", sql`${t.memberRole} IN ('OWNER', 'MEMBER')`),
+    check("ck_household_members_spouse", sql`${t.spouse} IN ('HUSBAND', 'WIFE')`),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// Aset & saldo bulanan
+// ---------------------------------------------------------------------------
+
+export const assetAccounts = pgTable(
+  "asset_accounts",
+  {
+    id: id(),
+    householdId: reference("household_id", () => households.id).notNull(),
+    name: varchar("name", { length: 60 }).notNull(),
+    kind: varchar("kind", { length: 30 }).notNull(),
+    ownership: varchar("ownership", { length: 10 }).notNull(), // HUSBAND | WIFE | JOINT
+    note: varchar("note", { length: 200 }),
+    // false = ditutup: tidak ditanyakan lagi saat mencatat saldo, riwayatnya tetap ada.
+    isActive: boolean("is_active").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+    ...auditColumns(),
+  },
+  (t) => [
+    uniqueIndex("uq_asset_accounts_household_id_ownership_name").on(t.householdId, t.ownership, t.name),
+    check("ck_asset_accounts_kind", inList("kind", ASSET_KINDS)),
+    check("ck_asset_accounts_ownership", inList("ownership", OWNERSHIPS)),
+  ],
+);
+
+// Satu baris per bulan yang sudah dicatat (tanggal selalu 1).
+export const balancePeriods = pgTable(
+  "balance_periods",
+  {
+    id: id(),
+    householdId: reference("household_id", () => households.id).notNull(),
+    periodDate: calendarDate("period_date").notNull(),
+    // Titipan yang dipegang pada tanggal itu. NULL = dihitung dari catatan Dana
+    // Titipan. Terisi hanya untuk bulan lama hasil impor, ketika tanggal
+    // transaksinya tidak diketahui.
+    entrustedAmount: rupiah("entrusted_amount"),
+    ...auditColumns(),
+  },
+  (t) => [
+    uniqueIndex("uq_balance_periods_household_id_period_date").on(t.householdId, t.periodDate),
+    check("ck_balance_periods_period_date", sql`extract(day from ${t.periodDate}) = 1`),
+  ],
+);
+
+export const assetBalances = pgTable(
+  "asset_balances",
+  {
+    id: id(),
+    balancePeriodId: reference("balance_period_id", () => balancePeriods.id).notNull(),
+    assetAccountId: reference("asset_account_id", () => assetAccounts.id).notNull(),
+    amount: rupiah("amount").notNull(),
+    ...auditColumns(),
+  },
+  (t) => [
+    uniqueIndex("uq_asset_balances_balance_period_id_asset_account_id").on(t.balancePeriodId, t.assetAccountId),
+    index("idx_asset_balances_asset_account_id").on(t.assetAccountId),
+    check("ck_asset_balances_amount", sql`${t.amount} >= 0`),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// Dana Titipan
+// ---------------------------------------------------------------------------
+
+export const entrustedFunds = pgTable(
+  "entrusted_funds",
+  {
+    id: id(),
+    householdId: reference("household_id", () => households.id).notNull(),
+    name: varchar("name", { length: 60 }).notNull(),
+    description: varchar("description", { length: 200 }),
+    // Siapa yang memegang uangnya: titipan mengurangi kekayaan bersih orang ini.
+    holder: varchar("holder", { length: 10 }).notNull(), // HUSBAND | WIFE
+    ...auditColumns(),
+  },
+  (t) => [
+    uniqueIndex("uq_entrusted_funds_household_id_name").on(t.householdId, t.name),
+    check("ck_entrusted_funds_holder", sql`${t.holder} IN ('HUSBAND', 'WIFE')`),
+  ],
+);
+
+// Uang masuk (IN) dan keluar (OUT). transaction_date NULL hanya untuk data lama
+// hasil impor; catatan baru wajib bertanggal (features/funds/schemas.ts).
+export const fundTransactions = pgTable(
+  "fund_transactions",
+  {
+    id: id(),
+    entrustedFundId: reference("entrusted_fund_id", () => entrustedFunds.id).notNull(),
+    direction: varchar("direction", { length: 3 }).notNull(), // IN | OUT
+    amount: rupiah("amount").notNull(),
+    transactionDate: calendarDate("transaction_date"),
+    description: varchar("description", { length: 150 }).notNull(),
+    category: varchar("category", { length: 20 }), // hanya untuk OUT
+    counterparty: varchar("counterparty", { length: 100 }), // penerima / pemberi
+    // Urutan asli data impor, untuk data yang tidak bertanggal.
+    sortOrder: integer("sort_order").notNull().default(0),
+    ...proofColumns(),
+    ...auditColumns(),
+  },
+  (t) => [
+    index("idx_fund_transactions_entrusted_fund_id_transaction_date").on(t.entrustedFundId, t.transactionDate),
+    check("ck_fund_transactions_direction", sql`${t.direction} IN ('IN', 'OUT')`),
+    check("ck_fund_transactions_amount", sql`${t.amount} > 0`),
+    check("ck_fund_transactions_category", inList("category", FUND_CATEGORIES)),
+  ],
+);
+
+// Pinjaman dari dana titipan. Lunas dihitung dari jumlah cicilan, tidak disimpan.
+export const fundLoans = pgTable(
+  "fund_loans",
+  {
+    id: id(),
+    entrustedFundId: reference("entrusted_fund_id", () => entrustedFunds.id).notNull(),
+    borrowerName: varchar("borrower_name", { length: 100 }).notNull(),
+    amount: rupiah("amount").notNull(),
+    loanDate: calendarDate("loan_date"), // NULL hanya untuk data impor
+    purpose: varchar("purpose", { length: 150 }).notNull(),
+    dueDate: calendarDate("due_date"),
+    ...proofColumns(),
+    ...auditColumns(),
+  },
+  (t) => [
+    index("idx_fund_loans_entrusted_fund_id").on(t.entrustedFundId),
+    check("ck_fund_loans_amount", sql`${t.amount} > 0`),
+  ],
+);
+
+export const loanRepayments = pgTable(
+  "loan_repayments",
+  {
+    id: id(),
+    fundLoanId: reference("fund_loan_id", () => fundLoans.id).notNull(),
+    amount: rupiah("amount").notNull(),
+    repaymentDate: calendarDate("repayment_date").notNull(),
+    note: varchar("note", { length: 150 }),
+    ...proofColumns(),
+    ...auditColumns(),
+  },
+  (t) => [
+    index("idx_loan_repayments_fund_loan_id").on(t.fundLoanId),
+    check("ck_loan_repayments_amount", sql`${t.amount} > 0`),
+  ],
+);
+
+// Keluarga besar yang boleh MELIHAT satu dana titipan (dan hanya itu).
+export const fundViewers = pgTable(
+  "fund_viewers",
+  {
+    id: id(),
+    entrustedFundId: reference("entrusted_fund_id", () => entrustedFunds.id).notNull(),
+    userId: userRef("user_id").notNull(),
+    createdBy: userRef("created_by"),
+    createdAt: createdAt(),
+    // Terakhir membuka halaman dana ini, supaya pengelola tahu siapa yang sudah melihat.
+    lastSeenAt: timestamptz("last_seen_at"),
+  },
+  (t) => [
+    uniqueIndex("uq_fund_viewers_entrusted_fund_id_user_id").on(t.entrustedFundId, t.userId),
+    index("idx_fund_viewers_user_id").on(t.userId),
+  ],
+);
+
+// Undangan sekali pakai lewat tautan. entrusted_fund_id terisi = undangan
+// pengamat dana titipan; kosong = undangan pasangan ke Ruang Keluarga.
+export const invitations = pgTable(
+  "invitations",
+  {
+    id: id(),
+    householdId: reference("household_id", () => households.id).notNull(),
+    entrustedFundId: reference("entrusted_fund_id", () => entrustedFunds.id),
+    inviteeName: varchar("invitee_name", { length: 100 }).notNull(),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull(),
+    expiresAt: timestamptz("expires_at").notNull(),
+    acceptedAt: timestamptz("accepted_at"),
+    acceptedBy: userRef("accepted_by"),
+    createdBy: userRef("created_by"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("uq_invitations_token_hash").on(t.tokenHash),
+    index("idx_invitations_household_id").on(t.householdId),
+    index("idx_invitations_entrusted_fund_id").on(t.entrustedFundId),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// Log (append-only)
+// ---------------------------------------------------------------------------
+
+// Riwayat perubahan data keuangan, untuk pemilik datanya sendiri:
+// - entrusted_fund_id terisi → tampil di "Riwayat" dana titipan, termasuk bagi
+//   keluarga besar (catatan yang dihapus tetap terlihat di sini).
+// - kosong → aset & Ruang Keluarga, hanya untuk suami & istri.
+// Sengaja TIDAK digabung ke audit_logs: admin platform tidak perlu tahu isi
+// keuangan pengguna.
+export const activityLogs = pgTable(
+  "activity_logs",
+  {
+    id: id(),
+    householdId: reference("household_id", () => households.id).notNull(),
+    entrustedFundId: reference("entrusted_fund_id", () => entrustedFunds.id),
+    userId: userRef("user_id"), // NULL = akun pelaku sudah dihapus
+    action: varchar("action", { length: 40 }).notNull(),
+    // Kalimat ringkas tentang datanya, misal "Renovasi dapur".
+    subject: varchar("subject", { length: 200 }).notNull(),
+    oldValues: jsonb("old_values"),
+    newValues: jsonb("new_values"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("idx_activity_logs_household_id_created_at").on(t.householdId, t.createdAt),
+    index("idx_activity_logs_entrusted_fund_id_created_at").on(t.entrustedFundId, t.createdAt),
+  ],
+);
+
+// Jejak keamanan akun: login, ganti password, dan tindakan admin platform.
+// Tidak boleh memuat data keuangan (itu di activity_logs).
 export const auditLogs = pgTable(
   "audit_logs",
   {
     id: id(),
-    // Pelaku. Null bila pelakunya belum login (misalnya percobaan login gagal).
-    // Tanpa onDelete cascade: menghapus user tidak boleh ikut menghapus jejaknya.
-    userId: varchar("user_id", { length: 36 }).references(() => users.id),
+    // Pelaku. NULL bila pelakunya belum login (misalnya percobaan login gagal).
+    userId: userRef("user_id"),
     action: varchar("action", { length: 100 }).notNull(),
     entityName: varchar("entity_name", { length: 50 }).notNull(),
     entityId: varchar("entity_id", { length: 36 }).notNull(),
@@ -250,22 +562,50 @@ export const errorLogs = pgTable(
 
 // Pemberitahuan di lonceng (features/notifications): kabar sekali lewat untuk
 // satu pengguna. Hilang dari lonceng setelah dibuka (read_at diisi); baris
-// lama dibersihkan berkala (hard delete, tanpa soft delete).
+// lama dibersihkan berkala.
 export const notifications = pgTable(
   "notifications",
   {
     id: id(),
-    userId: varchar("user_id", { length: 36 })
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    // Jenis kabar, nilai KAPITAL bebas per fitur, mis. USER_CREATED.
+    userId: userRef("user_id").notNull(),
+    // Jenis kabar, nilai KAPITAL bebas per fitur, mis. INVITATION_ACCEPTED.
     kind: varchar("kind", { length: 30 }).notNull(),
     title: varchar("title", { length: 120 }).notNull(),
     body: varchar("body", { length: 300 }),
-    // Halaman tujuan di dalam aplikasi, misal "/users/<id>".
+    // Halaman tujuan di dalam aplikasi, misal "/funds/<id>".
     href: varchar("href", { length: 200 }).notNull(),
+    // Pengenal kabar yang hanya boleh dikirim sekali, misal pengingat bulanan.
+    // Cron yang terpanggil dua kali tidak membuat kabar ganda.
+    dedupeKey: varchar("dedupe_key", { length: 80 }),
     createdAt: createdAt(),
     readAt: timestamptz("read_at"),
   },
-  (t) => [index("idx_notifications_user_id_read_at_created_at").on(t.userId, t.readAt, t.createdAt)],
+  (t) => [
+    index("idx_notifications_user_id_read_at_created_at").on(t.userId, t.readAt, t.createdAt),
+    uniqueIndex("uq_notifications_user_id_dedupe_key").on(t.userId, t.dedupeKey),
+  ],
+);
+
+// HP/browser yang menerima notifikasi walau aplikasinya tertutup (Web Push),
+// satu baris per akun per perangkat. device_id sama dengan di tabel sessions:
+// perangkat yang keluar atau dikeluarkan ikut dihapus dari sini. Sesi yang habis
+// sendiri TIDAK menghapusnya, supaya keluarga yang jarang membuka aplikasi tetap
+// mendapat kabar.
+export const pushDevices = pgTable(
+  "push_devices",
+  {
+    id: id(),
+    userId: userRef("user_id").notNull(),
+    deviceId: varchar("device_id", { length: 36 }).notNull(),
+    // Alamat kirim dan kunci enkripsi yang dibuat browser.
+    endpoint: varchar("endpoint", { length: 1000 }).notNull(),
+    publicKey: varchar("public_key", { length: 100 }).notNull(),
+    authSecret: varchar("auth_secret", { length: 50 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("uq_push_devices_endpoint").on(t.endpoint),
+    uniqueIndex("uq_push_devices_user_id_device_id").on(t.userId, t.deviceId),
+    index("idx_push_devices_device_id").on(t.deviceId),
+  ],
 );

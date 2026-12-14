@@ -1,41 +1,192 @@
-// Halaman / (tepat setelah login): kartu sapaan (jam, tanggal, sapaan sesuai
-// waktu) dan kotak menu dengan kolom pencarian. Menu yang tampil disaring sesuai
-// role user (lihat nav-config.ts).
-//
-// Sapaan dan daftar menu butuh data user (cookie), jadi berada di dalam
-// <Suspense>; judul "Menu" statis ikut diprerender.
+// Halaman / (Beranda). Isinya tergantung siapa yang masuk:
+// - suami/istri      : ringkasan kekayaan bersih berdua
+// - keluarga besar   : langsung ke dana titipan yang dipantaunya
+// - akun baru        : membuat Ruang Keluarga
+// - admin platform   : yang perlu ditindaklanjuti dan jumlah pengguna
 
+import { ChevronRightIcon } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { MenuLauncher, MenuLauncherSkeleton } from "@/components/layout/menu-launcher";
-import { WelcomeCard, WelcomeCardSkeleton } from "@/components/layout/welcome-card";
+import { PageHeader } from "@/components/layout/page-header";
+import { MenuItem, MenuList } from "@/components/menu-list";
+import { Money } from "@/components/money";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { DashboardSkeleton } from "@/components/page-skeletons";
+import { AdminHome } from "@/features/admin/components/admin-home";
+import { OWNERSHIP_LABELS, OWNERSHIPS } from "@/features/assets/constants";
+import { listAssets } from "@/features/assets/queries";
+import { Delta } from "@/features/balances/components/delta";
+import { listPeriodSummaries } from "@/features/balances/queries";
+import { NetWorthCard } from "@/features/dashboard/components/net-worth-card";
+import { SetupSteps } from "@/features/dashboard/components/setup-steps";
+import { TrendChart } from "@/features/dashboard/components/trend-chart";
+import { summarizeFunds } from "@/features/funds/ledger";
+import { listFunds } from "@/features/funds/queries";
+import { getHouseholdOf, listWatchedFunds, type Household } from "@/features/households/access";
+import { CreateHouseholdForm } from "@/features/households/components/household-forms";
+import { listHouseholdMembers } from "@/features/households/queries";
 import { verifySession } from "@/lib/auth/dal";
-import { env } from "@/lib/env";
+import { can } from "@/lib/auth/permissions";
+import { zonedDateString } from "@/lib/dates";
+import { formatPeriod, periodMonth } from "@/lib/periods";
 
 export const metadata: Metadata = {
-  title: "Menu",
+  title: "Beranda",
 };
 
-export default function MenuPage() {
+const TREND_MONTHS = 12;
+
+export default function HomePage() {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pb-4 sm:pb-8">
-      <Suspense fallback={<WelcomeCardSkeleton />}>
-        <Greeting />
-      </Suspense>
-      <Suspense fallback={<MenuLauncherSkeleton />}>
-        <Menu />
-      </Suspense>
+    <Suspense fallback={<DashboardSkeleton />}>
+      <HomeContent />
+    </Suspense>
+  );
+}
+
+async function HomeContent() {
+  const user = await verifySession();
+  if (!can(user, "finance:use")) return <AdminHome />;
+  const household = await getHouseholdOf(user);
+  if (household) return <HouseholdHome household={household} />;
+
+  const watched = await listWatchedFunds(user);
+  if (watched.length === 1) redirect(`/shared/${watched[0].id}`);
+  return (
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
+      <PageHeader title={`Halo, ${user.fullName.split(" ")[0]}`} />
+      {watched.length > 0 ? (
+        <MenuList title="Dana titipan yang Anda pantau">
+          {watched.map((fund) => (
+            <MenuItem key={fund.id} href={`/shared/${fund.id}`} icon={ChevronRightIcon} title={fund.name} />
+          ))}
+        </MenuList>
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>Buat Ruang Keluarga</CardTitle>
+            <CardDescription>
+              Tempat Anda dan pasangan mencatat aset bersama. Pasangan diundang setelah ini. Sudah menerima undangan?
+              Buka saja tautannya, tidak perlu membuat yang baru.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <CreateHouseholdForm />
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
 
-// Jam memakai zona waktu perusahaan (APP_TIMEZONE), bukan zona waktu perangkat.
-async function Greeting() {
-  const user = await verifySession();
-  return <WelcomeCard name={user.fullName.split(" ")[0]} timeZone={env.APP_TIMEZONE} />;
+async function HouseholdHome({ household }: { household: Household }) {
+  const [assets, periods, funds, members] = await Promise.all([
+    listAssets(household.id),
+    listPeriodSummaries(household.id),
+    listFunds(household.id),
+    listHouseholdMembers(household.id),
+  ]);
+  const summaries = await summarizeFunds(funds.map((fund) => fund.id));
+  const latest = periods.at(-1);
+  const previous = periods.at(-2);
+
+  const thisMonth = zonedDateString(new Date()).slice(0, 7);
+  const recordedIds = new Set(latest?.accounts.map((account) => account.accountId));
+  const missing = assets.filter((asset) => asset.isActive && !recordedIds.has(asset.id));
+
+  return (
+    <>
+      <PageHeader
+        title={household.name}
+        description={latest ? `Per 1 ${formatPeriod(latest.period)}` : "Selamat datang"}
+      />
+
+      {latest ? (
+        <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
+          <div className="flex min-w-0 flex-col gap-5">
+            <NetWorthCard latest={latest} previous={previous} />
+            {periodMonth(latest.period) < thisMonth ? (
+              <Reminder
+                title={`Saldo ${formatPeriod(`${thisMonth}-01`)} belum dicatat`}
+                href="/balances"
+                label="Catat saldo"
+              />
+            ) : (
+              missing.length > 0 && (
+                <Reminder
+                  title={`${missing.length} aset belum dicatat: ${missing.map((asset) => asset.name).join(", ")}`}
+                  href="/balances"
+                  label="Lengkapi"
+                />
+              )
+            )}
+            <div className="grid grid-cols-2 gap-3 sm:flex sm:*:flex-1">
+              {OWNERSHIPS.filter((owner) => latest.accounts.some((account) => account.ownership === owner)).map(
+                (owner) => (
+                  <div key={owner} className="rounded-2xl border bg-card p-4">
+                    <p className="text-sm text-muted-foreground">{OWNERSHIP_LABELS[owner]}</p>
+                    <Money value={latest.byOwnership[owner]} className="text-lg font-extrabold" />
+                    {previous && (
+                      <p>
+                        <Delta value={latest.byOwnership[owner] - previous.byOwnership[owner]} />
+                      </p>
+                    )}
+                  </div>
+                ),
+              )}
+            </div>
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-5">
+            {periods.length > 1 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Perkembangan</CardTitle>
+                  <CardDescription>Kekayaan bersih berdua per bulan</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <TrendChart points={periods.slice(-TREND_MONTHS).map(({ period, net }) => ({ period, net }))} />
+                  <Link
+                    href="/assets"
+                    className="mt-3 inline-block text-sm font-semibold text-brand-soft-foreground hover:underline"
+                  >
+                    Lihat rincian per aset
+                  </Link>
+                </CardContent>
+              </Card>
+            )}
+            {funds.map((fund) => (
+              <Link
+                key={fund.id}
+                href={`/funds/${fund.id}`}
+                className="flex items-center justify-between gap-3 rounded-2xl bg-trust-soft p-4 text-trust-soft-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-sm">{fund.name}, sisa sekarang</span>
+                  <Money value={summaries.get(fund.id)!.held} className="text-lg font-extrabold" />
+                </span>
+                <ChevronRightIcon className="size-5 shrink-0" />
+              </Link>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <SetupSteps hasAssets={assets.length > 0} hasSpouse={members.length > 1} hasFund={funds.length > 0} />
+      )}
+    </>
+  );
 }
 
-async function Menu() {
-  const user = await verifySession();
-  return <MenuLauncher role={user.role} />;
+function Reminder({ title, href, label }: { title: string; href: string; label: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-2xl border bg-card p-4">
+      <p className="min-w-0 text-sm font-semibold">{title}</p>
+      <Button variant="outline" nativeButton={false} render={<Link href={href} />}>
+        {label}
+      </Button>
+    </div>
+  );
 }

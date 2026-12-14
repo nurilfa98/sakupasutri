@@ -11,6 +11,8 @@
 //   src/app/apple-icon.png (180×180)              → ikon iPhone/iPad (latar penuh,
 //                                                   iOS yang membulatkan sudut)
 //   src/app/favicon.ico (16/32/48)                → tab browser
+//   public/icons/badge-96.png                     → ikon kecil notifikasi di bar status
+//                                                   Android (siluet putih transparan)
 //
 // Varian latar penuh dibuat dengan mengubah icon.svg: rx="112" → rx="0", dan
 // isi <g id="mark"> diperkecil di tengah. Jadi icon.svg wajib tetap memakai
@@ -69,11 +71,19 @@ function buildIco(images) {
 const maskable = fullBleed(0.78);
 const apple = fullBleed(0.86);
 
+// Android hanya memakai bentuknya, jadi logo diubah menjadi siluet satu warna tanpa
+// latar, dengan celah antara koin dan saku.
+const badge = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#fff">
+  <mask id="gap"><rect width="32" height="32" fill="#fff"/><path d="M0 12h32" stroke="#000" stroke-width="2"/></mask>
+  <g mask="url(#gap)"><circle cx="12" cy="10" r="7"/><circle cx="20" cy="10" r="7"/><path d="M3 12h26v9a9 9 0 0 1-9 9h-8a9 9 0 0 1-9-9z"/></g>
+</svg>`;
+
 const outputs = {
   "public/icons/icon-192.png": await renderPng(source, 192),
   "public/icons/icon-512.png": await renderPng(source, 512),
   "public/icons/maskable-192.png": await renderPng(maskable, 192),
   "public/icons/maskable-512.png": await renderPng(maskable, 512),
+  "public/icons/badge-96.png": await renderPng(badge, 96),
   "src/app/apple-icon.png": await renderPng(apple, 180),
   "src/app/favicon.ico": buildIco(
     await Promise.all([16, 32, 48].map(async (size) => ({ size, data: await renderPng(source, size) }))),

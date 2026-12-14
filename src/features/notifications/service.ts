@@ -1,30 +1,32 @@
-// Layanan notifikasi in-app: membuat, menandai dibaca, dan membersihkan baris
-// di tabel `notifications`.
+// Layanan notifikasi: membuat, menandai dibaca, dan membersihkan baris di tabel
+// `notifications`.
 //
-// PENTING: notifikasi di sini HANYA in-app (tampil di lonceng header dan
-// halaman /notifications). Fitur ini TIDAK mengirim email atau WhatsApp.
-// Kalau sebuah peristiwa juga perlu dikabarkan lewat email/WhatsApp, fitur
-// pemanggil memanggil lib/email.ts / lib/whatsapp.ts SECARA TERPISAH, di
-// samping createNotification().
+// Setiap kabar tampil di lonceng dan halaman /notifications, lalu otomatis dikirim
+// ke HP yang mengaktifkan notifikasi (push.ts). Karena bisa muncul di layar kunci,
+// judul dan isinya TIDAK BOLEH memuat nominal uang.
+//
+// Email TIDAK dikirim dari sini. Kalau sebuah peristiwa juga perlu dikabarkan lewat
+// email, fitur pemanggil memanggil lib/email.ts SECARA TERPISAH.
 //
 // Contoh pemakaian dari Server Action fitur lain:
 //
 //     await createNotification({
 //       userId: targetUser.id,
-//       kind: "USER_CREATED",
-//       title: "Akun Anda dibuat",
-//       body: "Silakan ganti password sementara Anda.",
-//       href: "/profile",
+//       kind: "SUCCESS",
+//       title: "Sinta menerima undangan Anda",
+//       body: household.name,
+//       href: "/account/household",
 //     });
 
 import "server-only";
 import { and, eq, isNotNull, isNull, lt } from "drizzle-orm";
-import { db } from "@/lib/db";
+import { after } from "next/server";
+import { db, type Transaction } from "@/lib/db";
 import { notifications } from "@/lib/db/schema";
 import { logError } from "@/lib/error-log";
+import { pushNotifications } from "./push";
 
-// Tipe `tx` di dalam db.transaction(async (tx) => ...)
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+const INSERT_BATCH = 500;
 
 export type NewNotification = {
   // Penerima kabar.
@@ -37,37 +39,50 @@ export type NewNotification = {
   body?: string | null;
   // Halaman tujuan di dalam aplikasi saat kabar diklik, misal "/users/<id>".
   href: string;
+  // Diisi bila kabar ini hanya boleh dikirim sekali per penerima (maks. 80 karakter).
+  dedupeKey?: string;
 };
 
 const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 3)}...` : text);
 
-// Menyimpan satu notifikasi. Teks yang kepanjangan dipotong agar muat di kolom.
+// Menyimpan notifikasi lalu mengirimnya ke HP setelah respons selesai. Teks yang
+// kepanjangan dipotong agar muat di kolom. Mengembalikan jumlah yang tersimpan.
+// Hanya dari Server Action / Route Handler (memakai after()).
 //
 // - Tanpa `tx`: kegagalan menyimpan kabar TIDAK dilempar (hanya dicatat ke
 //   Error Log), karena kabar yang gagal tidak boleh menggagalkan aksi utamanya.
 // - Dengan `tx`: kabar ikut transaksi pemanggil, jadi kegagalannya dilempar
 //   supaya seluruh transaksi di-rollback (transaksi PostgreSQL yang sudah
 //   error memang tidak bisa dilanjutkan).
-export async function createNotification(item: NewNotification, tx?: typeof db | Transaction) {
-  const values = {
+export async function createNotifications(items: NewNotification[], tx?: Transaction): Promise<number> {
+  const values = items.map((item) => ({
     userId: item.userId,
     kind: item.kind,
     title: cut(item.title, 120),
     body: item.body ? cut(item.body, 300) : null,
     href: item.href,
-  };
+    dedupeKey: item.dedupeKey ?? null,
+  }));
 
-  if (tx) {
-    await tx.insert(notifications).values(values);
-    return;
-  }
-
+  const ids: string[] = [];
   try {
-    await db.insert(notifications).values(values);
+    for (let start = 0; start < values.length; start += INSERT_BATCH) {
+      const rows = await (tx ?? db)
+        .insert(notifications)
+        .values(values.slice(start, start + INSERT_BATCH))
+        .onConflictDoNothing({ target: [notifications.userId, notifications.dedupeKey] })
+        .returning({ id: notifications.id });
+      ids.push(...rows.map((row) => row.id));
+    }
   } catch (error) {
+    if (tx) throw error;
     await logError(error, { source: "SERVER_ACTION", action: "simpan notifikasi" });
   }
+  if (ids.length > 0) after(() => pushNotifications(ids));
+  return ids.length;
 }
+
+export const createNotification = (item: NewNotification, tx?: Transaction) => createNotifications([item], tx);
 
 // Menandai satu notifikasi milik `userId` sebagai sudah dibaca. Syarat userId
 // mencegah user menandai kabar milik orang lain.

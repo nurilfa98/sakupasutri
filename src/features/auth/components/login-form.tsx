@@ -25,6 +25,7 @@
 "use client";
 
 import { LoaderCircleIcon } from "lucide-react";
+import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -33,14 +34,16 @@ import { PasswordInput } from "@/components/password-input";
 import { Input } from "@/components/ui/input";
 import { login } from "@/features/auth/actions";
 import { useActionResult } from "@/hooks/use-action-result";
+import { useFieldErrors } from "@/hooks/use-field-errors";
 
-export function LoginForm() {
+export function LoginForm({ next }: { next: string }) {
   const [state, formAction, pending] = useActionState(login, undefined);
 
   // React mengosongkan form otomatis setelah Server Action selesai.
   // Email dibuat "controlled" (disimpan di state) supaya tidak ikut terhapus
   // saat password salah; password tetap dikosongkan demi keamanan.
   const [email, setEmail] = useState("");
+  const { errorOf, setErrors, validate, handleChange } = useFieldErrors();
 
   // Kunci tombol Masuk: waktu (ms) boleh mencoba lagi & jam saat ini, diperbarui tiap detik.
   const [lockedUntil, setLockedUntil] = useState<number | null>(null);
@@ -49,6 +52,7 @@ export function LoginForm() {
   // `state` dibaca langsung (bukan argumen callback) karena tipe argumennya
   // hanya ActionResult biasa, tanpa retryAfterSeconds.
   useActionResult(state, () => {
+    if (state && !state.success && state.fieldErrors) setErrors(state.fieldErrors);
     const seconds = state?.retryAfterSeconds;
     if (seconds) {
       const current = Date.now();
@@ -76,12 +80,19 @@ export function LoginForm() {
   const locked = remainingSeconds > 0;
   const countdown = formatCountdown(remainingSeconds);
 
-  const error = state && !state.success ? state : undefined;
-  const emailError = error?.fieldErrors?.email?.[0];
-  const passwordError = error?.fieldErrors?.password?.[0];
+  const emailError = errorOf("email");
+  const passwordError = errorOf("password");
 
   return (
-    <form action={formAction}>
+    <form
+      noValidate
+      action={formAction}
+      onSubmit={(event) => {
+        if (!validate(event.currentTarget)) event.preventDefault();
+      }}
+      onChange={handleChange}
+    >
+      <input type="hidden" name="next" value={next} />
       <FieldGroup>
         <Field data-invalid={!!emailError}>
           <FieldLabel htmlFor="email">Email</FieldLabel>
@@ -118,16 +129,22 @@ export function LoginForm() {
           <FieldLabel htmlFor="rememberMe" className="font-normal">
             Ingat saya
           </FieldLabel>
+          <Link
+            href="/forgot-password"
+            className="ml-auto text-sm font-semibold text-brand-soft-foreground hover:underline"
+          >
+            Lupa password?
+          </Link>
         </Field>
 
-        {/* Error umum (email/password salah, rate limit). role="alert"
-            membuat screen reader langsung membacakan pesan ini. */}
-        {/* Pesan rate limit hilang setelah hitungan mundur selesai. Hitungan
+        {/* Email/password salah tampil di bawah isiannya; di sini hanya rate limit.
+            role="alert" membuat screen reader langsung membacakan pesan ini.
+            Pesannya hilang setelah hitungan mundur selesai. Hitungan
             mundurnya hanya di tombol, karena isi role="alert" yang berubah
             tiap detik akan dibacakan berulang-ulang oleh screen reader. */}
-        {error && !error.fieldErrors && (!state?.retryAfterSeconds || locked) && (
+        {state && !state.success && !state.fieldErrors && (!state.retryAfterSeconds || locked) && (
           <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {error.message}
+            {state.message}
           </p>
         )}
 

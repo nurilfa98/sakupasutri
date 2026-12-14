@@ -2,8 +2,8 @@
 // user yang login, terbaru dulu. Yang belum dibaca diberi titik biru. Tiap
 // baris bisa diklik: ditandai dibaca lalu membuka halaman tujuannya.
 //
-// Notifikasi hanya in-app (lihat features/notifications/service.ts); email dan
-// WhatsApp dikirim terpisah oleh fitur pemanggil.
+// Kartu di atas daftar mengaktifkan notifikasi HP untuk perangkat ini; hanya tampil
+// bila kunci VAPID diisi. Email dikirim terpisah oleh fitur pemanggil.
 //
 // Polanya sama dengan halaman lain: judul statis di luar <Suspense>, data
 // (yang membaca sesi) di dalamnya.
@@ -12,15 +12,18 @@ import { ChevronRightIcon, CircleCheckBigIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TwoListsSkeleton } from "@/components/page-skeletons";
 import {
   DeleteReadButton,
   MarkAllReadButton,
   NotificationLink,
 } from "@/features/notifications/components/notification-link";
 import { NotificationIcon } from "@/features/notifications/components/notification-visuals";
+import { PushCard } from "@/features/notifications/components/push-card";
+import { isPushEnabled, pushPublicKey } from "@/features/notifications/push";
 import { listNotifications } from "@/features/notifications/queries";
 import { verifySession } from "@/lib/auth/dal";
+import { getDeviceId } from "@/lib/auth/session";
 import { formatDateTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
@@ -31,12 +34,22 @@ export const metadata: Metadata = {
 export default function NotificationsPage() {
   return (
     <>
-      <PageHeader title="Notifikasi" description="Kabar terbaru untuk Anda di dalam aplikasi." />
-      <Suspense fallback={<NotificationsSkeleton />}>
+      <PageHeader title="Notifikasi" description="Kabar terbaru untuk Anda." />
+      <Suspense>
+        <PushSetting />
+      </Suspense>
+      <Suspense fallback={<TwoListsSkeleton />}>
         <NotificationsContent />
       </Suspense>
     </>
   );
+}
+
+async function PushSetting() {
+  const user = await verifySession();
+  const publicKey = pushPublicKey();
+  if (!publicKey) return null;
+  return <PushCard publicKey={publicKey} isSaved={await isPushEnabled(user.id, await getDeviceId())} />;
 }
 
 async function NotificationsContent() {
@@ -97,16 +110,6 @@ async function NotificationsContent() {
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-function NotificationsSkeleton() {
-  return (
-    <div className="grid gap-2 md:grid-cols-2">
-      <Skeleton className="h-20 rounded-2xl" />
-      <Skeleton className="h-20 rounded-2xl" />
-      <Skeleton className="h-20 rounded-2xl" />
     </div>
   );
 }

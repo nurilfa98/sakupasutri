@@ -1,34 +1,19 @@
-// Halaman /users/[id]: detail, ubah, reset password, aktif/nonaktif, hapus,
-// dan pulihkan pengguna.
-//
-// - Tanpa permission user:manage, atau untuk akun sendiri: tampilan baca saja
-//   (akun sendiri diubah lewat menu Profil).
-// - Pengguna yang sudah dihapus (soft delete) hanya menampilkan data dan
-//   tombol Pulihkan.
-//
-// [id] adalah dynamic segment. Dengan cacheComponents, nilai params baru
-// diketahui saat request, jadi aksesnya wajib di dalam <Suspense>.
-//
-// Referensi:
-// - node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/dynamic-routes.md
-//   (bagian "With Cache Components" → "Without generateStaticParams")
-// - node_modules/next/dist/docs/01-app/03-api-reference/04-functions/not-found.md
+// Halaman /users/[id] (admin platform): data akun, langganan, nonaktifkan, hapus permanen.
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { PageHeader } from "@/components/layout/page-header";
-import { ToneBadge } from "@/components/tone-badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { UserAccountActions, UserRestoreAction } from "@/features/users/components/user-account-actions";
-import { RoleBadge, StatusBadge } from "@/features/users/components/user-badges";
-import { UserEditForm } from "@/features/users/components/user-edit-form";
-import { getUserDetail } from "@/features/users/queries";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageSkeleton } from "@/components/page-skeletons";
+import { ManageSubscription } from "@/features/subscriptions/components/manage-subscription";
+import { getSubscriptionOfUser } from "@/features/subscriptions/queries";
+import { UserAccountActions } from "@/features/users/components/user-account-actions";
+import { StatusBadge, userStatus } from "@/features/users/components/user-badges";
+import { getUserDetail, type UserDetail } from "@/features/users/queries";
 import { requirePermission } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/permissions";
 import { formatDateTime } from "@/lib/dates";
-import { formatPhone } from "@/lib/phone";
 
 export const metadata: Metadata = {
   title: "Detail Pengguna",
@@ -36,7 +21,7 @@ export const metadata: Metadata = {
 
 export default function UserDetailPage({ params }: PageProps<"/users/[id]">) {
   return (
-    <Suspense fallback={<UserDetailSkeleton />}>
+    <Suspense fallback={<PageSkeleton back />}>
       {params.then(({ id }) => (
         <UserDetailContent id={id} />
       ))}
@@ -46,105 +31,76 @@ export default function UserDetailPage({ params }: PageProps<"/users/[id]">) {
 
 async function UserDetailContent({ id }: { id: string }) {
   const actor = await requirePermission("user:view");
-  const canManage = can(actor, "user:manage");
-
   const user = await getUserDetail(id);
-  if (!user) {
-    // Bukan pengguna aktif: mungkin sudah dihapus (hanya terlihat oleh pengelola).
-    const deletedUser = canManage ? await getUserDetail(id, { deleted: true }) : null;
-    if (!deletedUser) notFound();
-
-    return (
-      <>
-        <PageHeader
-          title={deletedUser.fullName}
-          description={deletedUser.email}
-          action={<ToneBadge tone="danger">Dihapus</ToneBadge>}
-        />
-        <Card>
-          <CardHeader>
-            <CardTitle>Pengguna dihapus</CardTitle>
-            <CardDescription>
-              Dihapus {deletedUser.deletedAt ? formatDateTime(deletedUser.deletedAt) : "-"}
-              {deletedUser.deletedByName ? ` oleh ${deletedUser.deletedByName}` : ""}.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <UserRestoreAction user={deletedUser} />
-          </CardContent>
-        </Card>
-      </>
-    );
-  }
-
-  const header = <PageHeader title={user.fullName} description={user.email} action={<StatusBadge user={user} />} />;
-
-  if (!canManage || user.id === actor.id) {
-    return (
-      <>
-        {header}
-        <Card>
-          <CardHeader>
-            <CardTitle>Data pengguna</CardTitle>
-            <CardDescription>
-              {user.id === actor.id
-                ? "Ubah data Anda sendiri lewat menu Profil."
-                : "Anda hanya memiliki akses untuk melihat data pengguna."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <dl className="grid max-w-xl gap-x-6 gap-y-4 sm:grid-cols-2">
-              <Item label="Nomor HP">{user.phoneNumber ? formatPhone(user.phoneNumber) : "-"}</Item>
-              <Item label="Role">
-                <RoleBadge role={user.role} />
-              </Item>
-              <Item label="Dibuat">{formatDateTime(user.createdAt)}</Item>
-            </dl>
-          </CardContent>
-        </Card>
-      </>
-    );
-  }
+  if (!user) notFound();
+  const subscription = await getSubscriptionOfUser(user.id);
 
   return (
     <>
-      {header}
+      <PageHeader
+        title={user.fullName}
+        description={user.email}
+        backHref="/users"
+        action={<StatusBadge status={userStatus(user)} />}
+      />
       <Card>
         <CardHeader>
-          <CardTitle>Data pengguna</CardTitle>
-          <CardDescription>Nama, email, nomor HP, dan role.</CardDescription>
-        </CardHeader>
-        <CardContent className="max-w-xl">
-          <UserEditForm user={user} />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Akun</CardTitle>
-          <CardDescription>Password, status akses, dan penghapusan akun.</CardDescription>
+          <CardTitle>Data akun</CardTitle>
         </CardHeader>
         <CardContent>
-          <UserAccountActions user={user} />
+          <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            <Item label="Terdaftar">{formatDateTime(user.createdAt)}</Item>
+            <Item label="Cara masuk">
+              {[user.hasGoogle && "Google", user.hasPassword && "Email & password"].filter(Boolean).join(", ")}
+            </Item>
+            <Item label="Ruang Keluarga">
+              {user.household
+                ? `${user.household.memberRole === "OWNER" ? "Pemilik" : "Anggota"}, ${user.household.memberCount} orang`
+                : "Tidak punya"}
+            </Item>
+            <Item label="Memantau dana titipan">{user.watchedFundCount} dana</Item>
+          </dl>
         </CardContent>
       </Card>
+      {subscription && can(actor, "user:manage") && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Langganan</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ManageSubscription userId={user.id} subscription={subscription} />
+          </CardContent>
+        </Card>
+      )}
+      {can(actor, "user:manage") && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Kelola akun</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <UserAccountActions
+              user={{ id: user.id, fullName: user.fullName, email: user.email, isActive: user.isActive }}
+              impact={describeImpact(user)}
+            />
+          </CardContent>
+        </Card>
+      )}
     </>
   );
+}
+
+function describeImpact({ household }: UserDetail) {
+  if (household?.memberRole !== "OWNER") return "Akun ini dan semua aksesnya dihapus.";
+  return household.memberCount > 1
+    ? "Seluruh Ruang Keluarga ikut terhapus: aset dan saldo suami & istri, dana titipan, pinjaman, dan fotonya. Akun pasangannya tetap ada, tetapi kosong."
+    : "Seluruh Ruang Keluarga ikut terhapus: aset, saldo, dana titipan, pinjaman, dan fotonya.";
 }
 
 function Item({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5 text-sm">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd>{children}</dd>
+    <div className="flex flex-col gap-0.5">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="font-medium">{children}</dd>
     </div>
-  );
-}
-
-function UserDetailSkeleton() {
-  return (
-    <>
-      <Skeleton className="h-12 w-64" />
-      <Skeleton className="h-96 w-full" />
-    </>
   );
 }

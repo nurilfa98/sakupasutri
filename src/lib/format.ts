@@ -1,19 +1,16 @@
-const rupiah = new Intl.NumberFormat("id-ID", {
-  style: "currency",
-  currency: "IDR",
-  minimumFractionDigits: 0,
-});
+const rupiah = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
 
+// "Rp1.500.000". Ditulis rapat tanpa spasi (gaya penulisan rupiah di EYD).
 // Nominal di database disimpan dalam rupiah (lihat lib/db/schema.ts).
 export function formatRupiah(amount: number) {
-  return rupiah.format(amount);
+  return `${amount < 0 ? "−" : ""}Rp${rupiah.format(Math.abs(amount))}`;
 }
 
 const compactNumber = new Intl.NumberFormat("id-ID", { notation: "compact", maximumFractionDigits: 1 });
 
-// Rupiah ringkas untuk label grafik yang sempit: "Rp 12,5 jt", "Rp 850 rb".
+// Rupiah ringkas untuk label grafik yang sempit: "Rp12,5 jt", "Rp850 rb".
 export function formatRupiahCompact(amount: number) {
-  return `${amount < 0 ? "-" : ""}Rp ${compactNumber.format(Math.abs(amount))}`;
+  return `${amount < 0 ? "−" : ""}Rp${compactNumber.format(Math.abs(amount))}`;
 }
 
 // Nama bulan, indeks 0 = Januari. Untuk pilihan filter bulan.

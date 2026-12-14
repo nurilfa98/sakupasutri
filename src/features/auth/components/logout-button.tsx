@@ -1,17 +1,17 @@
-// Tombol Keluar versi biasa (bukan item dropdown), dipakai di halaman ganti
-// password wajib: user yang belum mau mengganti password tetap bisa keluar.
+// Tombol Keluar di halaman Akun.
 
 "use client";
 
+import { LogOutIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useLogout } from "@/features/auth/hooks/use-logout";
+import { useLogout } from "../hooks/use-logout";
 
 export function LogoutButton() {
   const { isPending, logout } = useLogout();
-
   return (
-    <Button type="button" variant="link" size="sm" disabled={isPending} onClick={logout}>
-      {isPending ? "Keluar..." : "Keluar"}
+    <Button variant="outline" size="lg" disabled={isPending} onClick={logout}>
+      <LogOutIcon />
+      {isPending ? "Keluar..." : "Keluar dari akun"}
     </Button>
   );
 }

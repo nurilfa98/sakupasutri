@@ -1,11 +1,16 @@
-# Next.js 16 Starter
+# SakuPasutri
 
-Template awal web app (PWA) berbasis Next.js 16, siap dipakai untuk proyek baru:
-login & sesi perangkat, RBAC satu-role, CRUD pengguna dengan soft delete,
-audit log, error log, notifikasi in-app, dan layout PWA tanpa sidebar
-(header + kotak ikon menu).
+Aplikasi web (PWA) untuk suami istri mencatat aset berdua dan **memisahkan uang
+titipan keluarga dari uang sendiri**.
 
-Cukup clone repo ini, ganti identitas, lalu mulai membuat fitur.
+- **Ruang Keluarga**: suami dan istri melihat aset satu sama lain. Saldo dicatat
+  sebulan sekali per tanggal 1; kekayaan bersih = aset − titipan.
+- **Dana Titipan**: uang masuk, uang keluar, pinjaman beserta cicilannya, dan foto
+  bukti. Keluarga besar diundang lewat tautan dan hanya melihat dana ini, tidak
+  pernah melihat aset.
+- **Langganan**: masa coba 60 hari, lalu tahunan per Ruang Keluarga. Setelah habis,
+  data tetap bisa dilihat dan diunduh.
+- Masuk dengan Google atau email, tema terang/gelap, dan tombol sembunyikan nominal.
 
 ## Teknologi
 
@@ -13,38 +18,32 @@ Cukup clone repo ini, ganti identitas, lalu mulai membuat fitur.
 - Tailwind CSS v4 + shadcn/ui (Base UI)
 - PostgreSQL + Drizzle ORM
 - iron-session (login berbasis cookie), zod (validasi)
-- Resend (email), Fonnte (WhatsApp), Cloudflare R2 (file): semuanya opsional
+- Resend (email), Google OAuth, Cloudflare R2 (file): semuanya opsional
 - Husky + commitlint (Conventional Commits), release-please (changelog & versi otomatis)
 
-## Memulai proyek baru dari starter
+## Memulai
 
 Prasyarat: Node.js 22 (lihat `.nvmrc`), pnpm 9, dan database PostgreSQL.
 
-1. Clone repo, lalu ganti `name` di `package.json` dan jalankan:
+1. Pasang paket:
 
    ```bash
    pnpm install
-   pnpm release:reset        # versi → 0.1.0, CHANGELOG dikosongkan
    ```
 
-2. Ganti identitas di `src/lib/brand.ts` (nama produk, tagline, awalan cookie),
-   logo di `src/components/layout/logo-mark.tsx` dan `src/app/icon.svg`, lalu:
-
-   ```bash
-   pnpm icons:generate
-   ```
-
-3. Salin `.env.example` menjadi `.env`, isi minimal `DATABASE_URL` dan
+2. Salin `.env.example` menjadi `.env`, isi minimal `DATABASE_URL` dan
    `SESSION_SECRET` (cara generate ada di file tersebut).
 
-4. Buat tabel dan akun developer pertama:
+3. Buat tabel dan akun admin platform. Akun ini hanya untuk mengelola aplikasi
+   (Pengguna, Audit, Error) dan tidak bisa mencatat keuangan; untuk itu daftar lagi
+   di aplikasi dengan email lain:
 
    ```bash
    pnpm db:migrate
-   pnpm db:create-developer dev@example.com passwordRahasia "Nama Developer"
+   pnpm db:create-superadmin admin@example.com passwordRahasia "Nama Admin"
    ```
 
-5. Jalankan aplikasi, lalu buka [http://localhost:3000](http://localhost:3000):
+4. Jalankan aplikasi, lalu buka [http://localhost:3000](http://localhost:3000):
 
    ```bash
    pnpm dev
@@ -52,36 +51,39 @@ Prasyarat: Node.js 22 (lihat `.nvmrc`), pnpm 9, dan database PostgreSQL.
 
 Saat development, layanan luar boleh dikosongkan:
 
-| Bila kosong | Yang terjadi |
-| --- | --- |
-| `RESEND_API_KEY` / `EMAIL_FROM` | Isi email (termasuk password sementara) dicetak di terminal `pnpm dev`. |
-| `FONNTE_TOKEN` | Pesan WhatsApp dicetak di terminal dengan awalan `[whatsapp:dev]`. |
-| `R2_*` | File disimpan di folder `.storage/` (tidak ikut git). |
-| `CRON_SECRET` | Endpoint pembersihan harian menolak semua request. Isi bila ingin menguji. |
+| Bila kosong                                 | Yang terjadi                                                                                                                                                   |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RESEND_API_KEY` / `EMAIL_FROM`             | Isi email (password sementara, password baru, undangan) dicetak di terminal `pnpm dev`. Di production wajib diisi: tanpa email, tidak ada yang bisa mendaftar. |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Tombol "Masuk dengan Google" tidak tampil.                                                                                                                     |
+| `R2_*`                                      | File disimpan di folder `.storage/` (tidak ikut git).                                                                                                          |
+| `VAPID_*`                                   | Notifikasi hanya tampil di lonceng, tidak di HP.                                                                                                               |
+| `CRON_SECRET`                               | Endpoint terjadwal menolak semua request. Isi bila ingin menguji.                                                                                              |
 
-Uji pembersihan harian (hapus notifikasi, error log, dan riwayat perangkat lama) secara manual:
+Uji tugas harian (pembersihan data lama, dan pengingat catat saldo & masa aktif) secara manual:
 
 ```bash
 curl -H "Authorization: Bearer <CRON_SECRET>" http://localhost:3000/api/cron/cleanup
+curl -H "Authorization: Bearer <CRON_SECRET>" http://localhost:3000/api/cron/reminders
 ```
 
 ## Perintah
 
-| Perintah | Fungsi |
-| --- | --- |
-| `pnpm dev` | Server development |
-| `pnpm build` / `pnpm start` | Build & jalankan versi production |
-| `pnpm typecheck` | Cek tipe TypeScript |
-| `pnpm lint` | Cek kode dengan ESLint |
-| `pnpm db:generate` | Buat file migration baru setelah mengubah `src/lib/db/schema.ts` |
-| `pnpm db:migrate` | Jalankan migration ke database |
-| `pnpm db:create-developer` | Buat akun Developer (tersembunyi) |
-| `pnpm icons:generate` | Buat ulang ikon PWA dari `src/app/icon.svg` |
-| `pnpm release:reset` | Kembalikan versi & changelog ke awal |
+| Perintah                    | Fungsi                                                           |
+| --------------------------- | ---------------------------------------------------------------- |
+| `pnpm dev`                  | Server development                                               |
+| `pnpm build` / `pnpm start` | Build & jalankan versi production                                |
+| `pnpm typecheck`            | Cek tipe TypeScript                                              |
+| `pnpm lint`                 | Cek kode dengan ESLint                                           |
+| `pnpm db:generate`          | Buat file migration baru setelah mengubah `src/lib/db/schema.ts` |
+| `pnpm db:migrate`           | Jalankan migration ke database                                   |
+| `pnpm db:create-superadmin` | Buat akun admin platform, atau angkat akun yang sudah ada        |
+| `pnpm db:import-data`       | Masukkan data awal dari file JSON ke Ruang Keluarga yang kosong  |
+| `pnpm icons:generate`       | Buat ulang ikon PWA dari `src/app/icon.svg`                      |
+| `pnpm release:reset`        | Kembalikan versi & changelog ke awal                             |
 
 ## Dokumentasi
 
-- [docs/CONVENTIONS.md](docs/CONVENTIONS.md): standar penamaan, database & soft delete, komponen reusable, layout PWA, commit & rilis.
+- [docs/CONVENTIONS.md](docs/CONVENTIONS.md): standar penamaan, database & penghapusan data, komponen reusable, layout PWA, commit & rilis.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): struktur folder, alur data, dan keamanan.
 - [database/README.md](database/README.md): cara mengubah struktur database dan riwayat migration.
 - [CLAUDE.md](CLAUDE.md): ringkasan aturan untuk Claude Code.
@@ -101,6 +103,6 @@ tidak menaikkan versi. Detail di
 ## Deploy
 
 Config `vercel.json` memakai region `sin1` (Singapura) dan menjadwalkan
-`/api/cron/cleanup` setiap hari pukul 02.00 WIB; ubah sesuai kebutuhan. Hosting
-lain memanggil URL itu dengan crontab (contoh di `.env.example`). Isi semua environment variable dari `.env.example` di hosting, jalankan
-`pnpm db:migrate` ke database production, lalu `pnpm db:create-developer`.
+`/api/cron/cleanup` (02.00 WIB) dan `/api/cron/reminders` (08.00 WIB) setiap hari;
+ubah sesuai kebutuhan. Hosting lain memanggil kedua URL itu dengan crontab (contoh di `.env.example`). Isi semua environment variable dari `.env.example` di hosting, jalankan
+`pnpm db:migrate` ke database production, lalu `pnpm db:create-superadmin`.

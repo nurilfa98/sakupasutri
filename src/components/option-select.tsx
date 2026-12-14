@@ -10,8 +10,9 @@
 
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useContext, useRef, useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FieldEditContext } from "@/hooks/use-field-errors";
 import { useFormReset } from "@/hooks/use-form-reset";
 import { cn } from "@/lib/utils";
 
@@ -45,6 +46,7 @@ export function OptionSelect({
   const [inner, setInner] = useState(defaultValue);
   const wrapRef = useRef<HTMLDivElement>(null);
   const current = value ?? inner;
+  const reportEdit = useContext(FieldEditContext);
 
   const reset = useCallback(() => setInner(defaultValue), [defaultValue]);
   useFormReset(wrapRef, reset);
@@ -61,6 +63,7 @@ export function OptionSelect({
           const text = (next as string | null) ?? "";
           setInner(text);
           onValueChange?.(text);
+          reportEdit(name);
         }}
       >
         <SelectTrigger id={id} aria-invalid={invalid} className={cn("w-full", className)}>

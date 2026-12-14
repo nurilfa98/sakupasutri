@@ -15,10 +15,11 @@
 "use client";
 
 import { CalendarDaysIcon, ClockIcon, XIcon } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useContext, useRef, useState } from "react";
 import { Calendar, MonthCalendar, formatPickedDate, formatPickedMonth } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TimeColumns } from "@/components/ui/time-columns";
+import { FieldEditContext } from "@/hooks/use-field-errors";
 import { useFormReset } from "@/hooks/use-form-reset";
 import { cn } from "@/lib/utils";
 
@@ -40,7 +41,7 @@ type PickerProps = {
 };
 
 const triggerClass =
-  "flex h-8 w-full min-w-0 items-center gap-2 rounded-lg border border-input bg-card pr-2.5 pl-2.5 text-left text-sm transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "flex h-11 w-full min-w-0 items-center gap-2 rounded-lg border border-input bg-card pr-3 pl-3 text-left text-base md:text-sm transition-colors outline-none select-none focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
 const PLACEHOLDERS = { date: "Pilih tanggal", month: "Pilih bulan", time: "Pilih jam" } as const;
 
@@ -67,12 +68,14 @@ function Picker({
   const current = value ?? inner;
   const canClear = (clearable ?? !required) && !!current && !disabled;
 
+  const reportEdit = useContext(FieldEditContext);
   const change = useCallback(
     (next: string) => {
       setInner(next);
       onValueChange?.(next);
+      reportEdit(name);
     },
-    [onValueChange],
+    [onValueChange, reportEdit, name],
   );
   const reset = useCallback(() => setInner(defaultValue), [defaultValue]);
   useFormReset(wrapRef, reset);
@@ -142,8 +145,8 @@ function Picker({
           <XIcon className="size-3.5" />
         </button>
       )}
-      {/* Nilai yang dikirim form. Isian dibuat "ada" (bukan type=hidden) agar `required` memunculkan
-          peringatan bawaan browser bila kosong; tidak terlihat dan tidak bisa diklik/difokus. */}
+      {/* Nilai yang dikirim form. Isian dibuat "ada" (bukan type=hidden) agar `required` ikut dicek
+          (hooks/use-field-errors.ts); tidak terlihat dan tidak bisa diklik/difokus. */}
       {name && !disabled && (
         <input
           type="text"

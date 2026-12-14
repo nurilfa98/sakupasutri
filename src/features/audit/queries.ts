@@ -6,9 +6,8 @@
 // mencatat audit menambahkan join-nya sendiri di sini (satu leftJoin per
 // entity_name, lalu masuk ke coalesce entityLabel).
 //
-// Soft delete: join ke users untuk MENAMPILKAN nama pelaku/data sengaja tidak
-// memakai notDeleted(users), karena log tetap harus terbaca setelah pengguna
-// dihapus ("Dihapus oleh Budi" tidak boleh berubah jadi kosong).
+// Menghapus akun ikut menghapus log milik akun itu (features/users/service.ts);
+// yang tersisa hanya catatan USER_DELETED oleh admin, dengan email disamarkan.
 
 import "server-only";
 import { and, asc, desc, eq, gte, inArray, lt, sql, type SQL } from "drizzle-orm";
@@ -113,8 +112,7 @@ export async function listAuditYears(): Promise<number[]> {
 }
 
 // Pengguna yang pernah tercatat sebagai pelaku, untuk filter "Pelaku". Hanya
-// pelaku yang punya log (bukan semua pengguna) dan termasuk yang sudah dihapus,
-// supaya aktivitas mereka tetap bisa disaring (lihat catatan soft delete di atas).
+// pelaku yang punya log, bukan semua pengguna.
 export async function listAuditActors(): Promise<{ id: string; fullName: string }[]> {
   await io();
   return db

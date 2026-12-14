@@ -60,6 +60,16 @@ export async function listNotifications(userId: string): Promise<NotificationDto
   return rows.map(({ readAt, ...row }) => ({ ...row, isRead: readAt !== null }));
 }
 
+// Halaman tujuan satu kabar. null = bukan milik `userId` atau sudah dihapus.
+export async function getNotificationHref(userId: string, id: string): Promise<string | null> {
+  await io();
+  const [row] = await db
+    .select({ href: notifications.href })
+    .from(notifications)
+    .where(and(eq(notifications.id, id), eq(notifications.userId, userId)));
+  return row?.href ?? null;
+}
+
 export async function countUnreadNotifications(userId: string): Promise<number> {
   await io();
   const [row] = await db

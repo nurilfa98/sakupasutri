@@ -14,7 +14,7 @@ database/
 ```
 
 Lokasi folder diatur di `drizzle.config.ts` (`out: "./database/migrations"`).
-Aturan penamaan tabel/kolom/index dan soft delete ada di
+Aturan penamaan tabel/kolom/index dan penghapusan data ada di
 [docs/CONVENTIONS.md](../docs/CONVENTIONS.md) bagian 4.
 
 ## Cara mengubah struktur database
@@ -42,18 +42,21 @@ Aturan penamaan tabel/kolom/index dan soft delete ada di
 
 - **Jangan mengubah, mengganti nama, atau menghapus migration yang sudah dijalankan** di database mana pun (terutama production). drizzle-kit mencatat migration yang sudah dijalankan di tabel `drizzle.__drizzle_migrations`; perubahan berikutnya selalu dibuat sebagai migration baru.
 - Jangan menyunting `meta/` secara manual. File di sana dibuat dan dibaca drizzle-kit.
-- Migration hanya membuat struktur tabel. Akun developer pertama dibuat lewat
-  `pnpm db:create-developer` (lihat `scripts/create-developer.mjs`).
+- Migration hanya membuat struktur tabel. Akun superadmin dibuat lewat
+  `pnpm db:create-superadmin` (lihat `scripts/create-superadmin.mjs`).
 
 ## Riwayat migration
 
-| File | Isi |
-| --- | --- |
-| `0000_init` | Tabel bawaan starter: `users`, `sessions`, `login_attempts`, `audit_logs`, `error_logs`, `notifications`. Role `DEVELOPER`/`ADMIN`/`USER`, dan index unik yang memastikan hanya ada satu akun Developer aktif. |
+| File                      | Isi                                                                                                                                    |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `0000_init`               | Semua tabel fase 1: akun, Ruang Keluarga, aset & saldo, dana titipan & pinjaman, undangan, dan log. Semua foreign key `RESTRICT`.      |
+| `0001_subscriptions`      | Masa coba di `households` dan tabel `subscriptions` (langganan tahunan). Ruang Keluarga yang sudah ada diberi masa coba 60 hari.       |
+| `0002_push_notifications` | Tabel `push_devices` (HP yang menerima notifikasi) dan `dedupe_key` di `notifications`.                                                |
+| `0003_temp_password`      | `temp_password_expires_at` di `users` (password sementara), role `DEVELOPER` menjadi `SUPERADMIN`, dan token verifikasi email dihapus. |
 
 ### Database baru
 
 ```bash
 pnpm db:migrate
-pnpm db:create-developer dev@example.com passwordRahasia "Nama Developer"
+pnpm db:create-superadmin admin@example.com passwordRahasia "Nama Admin"
 ```

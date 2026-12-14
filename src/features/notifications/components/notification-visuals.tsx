@@ -6,7 +6,17 @@
 // biasa, jadi fitur baru bebas membuat `kind` sendiri tanpa mengubah file ini.
 // Daftarkan di sini hanya bila ingin ikon/warna khusus.
 
-import { BellIcon, CircleAlertIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon, type LucideIcon } from "lucide-react";
+import {
+  BellIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
+  CrownIcon,
+  InfoIcon,
+  TriangleAlertIcon,
+  UsersIcon,
+  WalletIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Visual = { icon: LucideIcon; tone: string };
@@ -24,6 +34,9 @@ const KIND_VISUALS: Record<string, Visual> = {
   INFO: { icon: InfoIcon, tone: TONES.brand },
   SUCCESS: { icon: CircleCheckIcon, tone: TONES.success },
   WARNING: { icon: TriangleAlertIcon, tone: TONES.warning },
+  SUBSCRIPTION: { icon: CrownIcon, tone: TONES.brand },
+  BALANCE: { icon: WalletIcon, tone: TONES.brand },
+  FUND: { icon: UsersIcon, tone: TONES.success },
   ERROR: { icon: CircleAlertIcon, tone: TONES.danger },
 };
 

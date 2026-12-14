@@ -11,7 +11,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ToneBadge } from "@/components/tone-badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ListSkeleton } from "@/components/page-skeletons";
 import { ErrorLogFilters } from "@/features/error-logs/components/error-log-filters";
 import {
   ERROR_LOG_RETENTION_DAYS,
@@ -46,7 +46,7 @@ export default function ErrorLogsPage({ searchParams }: PageProps<"/error-logs">
         title="Log error"
         description={`Error server dan browser, dikelompokkan per masalah. Disimpan ${ERROR_LOG_RETENTION_DAYS} hari.`}
       />
-      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+      <Suspense fallback={<ListSkeleton />}>
         {searchParams.then((params) => (
           <ErrorLogsContent params={params} />
         ))}
@@ -64,8 +64,6 @@ async function ErrorLogsContent({ params }: { params: Record<string, string | st
   const source = ERROR_SOURCES.find((item) => item === first(params.source));
   const q = first(params.q)?.trim().slice(0, 100) || undefined;
   const status = (ERROR_STATUSES as readonly string[]).includes(tab) ? (tab as ErrorStatus) : undefined;
-
-  const groups = await listErrorGroups({ status, source, q });
 
   const hrefFor = (nextTab: string) => {
     const query = new URLSearchParams();
@@ -99,39 +97,64 @@ async function ErrorLogsContent({ params }: { params: Record<string, string | st
 
       <ErrorLogFilters q={q ?? ""} source={source ?? ""} />
 
-      {groups.length === 0 ? (
-        <p className="rounded-xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">
-          {q || source || tab !== "NEW" ? "Tidak ada error yang cocok." : "Tidak ada error baru. Semua aman."}
-        </p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {groups.map((group) => (
-            <li key={group.fingerprint}>
-              <Link
-                href={`/error-logs/${group.fingerprint}${filterQuery ? `?${filterQuery}` : ""}`}
-                className="flex flex-col gap-2 rounded-xl border bg-card p-3 transition-colors hover:bg-muted/50 sm:p-4"
-              >
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <ToneBadge tone={ERROR_STATUS_TONES[group.status]}>{ERROR_STATUS_LABELS[group.status]}</ToneBadge>
-                  <ToneBadge tone="pending">{ERROR_SOURCE_LABELS[group.source as ErrorSource]}</ToneBadge>
-                  <span className="ml-auto text-sm font-semibold tabular-nums">{group.count}×</span>
-                </div>
-                <p className="line-clamp-2 text-sm font-medium break-words">{group.message}</p>
-                {(group.actionName || group.path) && (
-                  <p className="truncate font-mono text-xs text-muted-foreground">
-                    {[group.actionName, group.path].filter(Boolean).join("  ·  ")}
-                  </p>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  Terakhir {formatDateTime(group.lastSeen)}
-                  {group.userCount > 0 && ` · ${group.userCount} pengguna`}
-                  {group.lastVersion && ` · v${group.lastVersion}`}
-                </p>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* key: ganti tab atau filter menampilkan skeleton lagi, bukan menahan daftar lama. */}
+      <Suspense key={hrefFor(tab)} fallback={<ListSkeleton />}>
+        <ErrorGroupList
+          filters={{ status, source, q }}
+          filterQuery={filterQuery}
+          emptyMessage={
+            q || source || tab !== "NEW" ? "Tidak ada error yang cocok." : "Tidak ada error baru. Semua aman."
+          }
+        />
+      </Suspense>
     </div>
+  );
+}
+
+async function ErrorGroupList({
+  filters,
+  filterQuery,
+  emptyMessage,
+}: {
+  filters: Parameters<typeof listErrorGroups>[0];
+  filterQuery: string | undefined;
+  emptyMessage: string;
+}) {
+  const groups = await listErrorGroups(filters);
+  if (groups.length === 0) {
+    return (
+      <p className="rounded-xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">
+        {emptyMessage}
+      </p>
+    );
+  }
+  return (
+    <ul className="flex flex-col gap-2">
+      {groups.map((group) => (
+        <li key={group.fingerprint}>
+          <Link
+            href={`/error-logs/${group.fingerprint}${filterQuery ? `?${filterQuery}` : ""}`}
+            className="flex flex-col gap-2 rounded-xl border bg-card p-3 transition-colors hover:bg-muted/50 sm:p-4"
+          >
+            <div className="flex flex-wrap items-center gap-1.5">
+              <ToneBadge tone={ERROR_STATUS_TONES[group.status]}>{ERROR_STATUS_LABELS[group.status]}</ToneBadge>
+              <ToneBadge tone="pending">{ERROR_SOURCE_LABELS[group.source as ErrorSource]}</ToneBadge>
+              <span className="ml-auto text-sm font-semibold tabular-nums">{group.count}×</span>
+            </div>
+            <p className="line-clamp-2 text-sm font-medium break-words">{group.message}</p>
+            {(group.actionName || group.path) && (
+              <p className="truncate font-mono text-xs text-muted-foreground">
+                {[group.actionName, group.path].filter(Boolean).join("  ·  ")}
+              </p>
+            )}
+            <p className="text-xs text-muted-foreground">
+              Terakhir {formatDateTime(group.lastSeen)}
+              {group.userCount > 0 && ` · ${group.userCount} pengguna`}
+              {group.lastVersion && ` · v${group.lastVersion}`}
+            </p>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

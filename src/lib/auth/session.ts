@@ -79,6 +79,12 @@ export async function ensureDeviceId() {
   return deviceId;
 }
 
+// Hanya membaca, aman dipanggil saat render halaman.
+export async function getDeviceId() {
+  const value = (await cookies()).get(DEVICE_COOKIE)?.value;
+  return value && UUID_PATTERN.test(value) ? value : null;
+}
+
 const sessionOptions: SessionOptions = {
   cookieName: `${COOKIE_PREFIX}_session`,
   password: env.SESSION_SECRET,

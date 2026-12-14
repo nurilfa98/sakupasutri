@@ -1,6 +1,6 @@
-// Menu user di pojok kanan navbar: avatar → dropdown berisi nama, email,
-// label role, link Profil, link Ganti password, tombol Pasang aplikasi (hanya
-// di HP), tombol Keluar, dan versi aplikasi. Avatar memakai inisial nama.
+// Menu user di pojok kanan navbar: avatar → dropdown berisi nama, email, link
+// Akun, tombol Pasang aplikasi (hanya di HP), tombol Keluar, dan versi aplikasi.
+// Avatar memakai inisial nama.
 //
 // Letaknya di features/auth (bukan components/layout) karena berisi logika
 // auth (logout). Layout cukup "memasang" komponen ini ke slot navbar.
@@ -15,7 +15,7 @@
 
 "use client";
 
-import { KeyRoundIcon, LogOutIcon, SmartphoneIcon, UserRoundIcon } from "lucide-react";
+import { LogOutIcon, SmartphoneIcon, UserRoundIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -34,7 +34,6 @@ import { useLogout } from "@/features/auth/hooks/use-logout";
 import { InstallAppDialog } from "@/features/pwa/components/install-app-dialog";
 import { useInstallApp } from "@/features/pwa/hooks/use-install-app";
 import type { CurrentUser } from "@/lib/auth/dal";
-import { ROLE_LABELS } from "@/lib/auth/roles";
 import { APP_VERSION_LABEL } from "@/lib/version";
 
 // "Budi Santoso" → "BS"
@@ -47,7 +46,7 @@ function getInitials(name: string) {
     .join("");
 }
 
-export function UserMenu({ user }: { user: Pick<CurrentUser, "fullName" | "email" | "role"> }) {
+export function UserMenu({ user }: { user: Pick<CurrentUser, "fullName" | "email"> }) {
   const { isPending, logout } = useLogout();
   // "Pasang aplikasi": hanya tampil di HP yang belum memasang aplikasi ini
   // (lihat features/pwa/hooks/use-install-app.ts).
@@ -57,12 +56,22 @@ export function UserMenu({ user }: { user: Pick<CurrentUser, "fullName" | "email
   return (
     <DropdownMenu>
       {/* render={<Button />}: trigger dirender sebagai Button shadcn */}
-      <DropdownMenuTrigger render={<Button variant="ghost" className="h-9 gap-2 px-1.5" />}>
-        <Avatar size="sm">
-          <AvatarFallback>{getInitials(user.fullName)}</AvatarFallback>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            aria-label={`Menu ${user.fullName}`}
+            title={user.fullName}
+            className="h-auto rounded-full p-0 max-md:ml-1"
+          />
+        }
+      >
+        {/* Namanya ada di dalam dropdown; di sini cukup inisial. */}
+        <Avatar className="size-8 md:size-10">
+          <AvatarFallback className="bg-brand-soft font-bold text-brand-soft-foreground md:text-base">
+            {getInitials(user.fullName)}
+          </AvatarFallback>
         </Avatar>
-        {/* Nama hanya tampil di layar ≥ 640px; di HP cukup avatar */}
-        <span className="hidden max-w-40 truncate text-sm sm:inline">{user.fullName}</span>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-56">
@@ -70,18 +79,13 @@ export function UserMenu({ user }: { user: Pick<CurrentUser, "fullName" | "email
           <DropdownMenuLabel className="flex flex-col gap-0.5">
             <span className="truncate text-sm font-medium text-foreground">{user.fullName}</span>
             <span className="truncate">{user.email}</span>
-            <span className="truncate">{ROLE_LABELS[user.role]}</span>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         {/* render={<Link />}: item menu dirender sebagai link Next.js */}
-        <DropdownMenuItem render={<Link href="/profile" />}>
+        <DropdownMenuItem render={<Link href="/account" />}>
           <UserRoundIcon />
-          Profil
-        </DropdownMenuItem>
-        <DropdownMenuItem render={<Link href="/change-password" />}>
-          <KeyRoundIcon />
-          Ganti password
+          Akun
         </DropdownMenuItem>
         {install.mode !== "hidden" && (
           <DropdownMenuItem
@@ -112,5 +116,5 @@ export function UserMenu({ user }: { user: Pick<CurrentUser, "fullName" | "email
 }
 
 export function UserMenuSkeleton() {
-  return <Skeleton className="size-8 rounded-full" />;
+  return <Skeleton className="size-8 rounded-full max-md:ml-1 md:size-10" />;
 }

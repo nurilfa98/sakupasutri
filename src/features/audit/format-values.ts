@@ -1,13 +1,13 @@
 // Mengubah old_values / new_values audit log (JSON mentah) menjadi baris
 // "Data | Sebelum | Sesudah" yang mudah dibaca admin, misalnya
-// { role: "ADMIN" } → "Role: Administrator".
+// { isActive: false } → "Aktif: Tidak".
 //
 // Dijalankan di server; Client Component hanya menerima teks yang sudah jadi.
 // Fitur baru yang mencatat audit menambahkan labelnya di FIELDS di bawah.
 
 import "server-only";
 import { isRole, ROLE_LABELS } from "@/lib/auth/roles";
-import { formatPhone } from "@/lib/phone";
+import { formatDateOnly } from "@/lib/dates";
 
 export type AuditChange = {
   field: string;
@@ -32,13 +32,19 @@ const LOGIN_FAILED_REASONS: Record<string, string> = {
 const FIELDS: Record<string, { label: string; format?: Formatter }> = {
   fullName: { label: "Nama lengkap" },
   email: { label: "Email" },
-  phoneNumber: { label: "No. HP", format: (value) => (typeof value === "string" ? formatPhone(value) : text(value)) },
   role: {
     label: "Role",
     format: (value) => (typeof value === "string" && isRole(value) ? ROLE_LABELS[value] : text(value)),
   },
   isActive: { label: "Aktif" },
-  wasTemporary: { label: "Password sementara" },
+  subscriptionEndsOn: {
+    label: "Aktif sampai",
+    format: (value) => (typeof value === "string" ? formatDateOnly(value) : text(value)),
+  },
+  method: {
+    label: "Cara",
+    format: label({ GOOGLE: "Google", PASSWORD: "Email & password", TEMP_PASSWORD: "Password sementara" }),
+  },
   device: { label: "Perangkat" },
   location: { label: "Lokasi (perkiraan)" },
   devices: { label: "Jumlah perangkat" },

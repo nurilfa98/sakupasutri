@@ -1,6 +1,7 @@
-// Daftar "Perangkat yang sedang login" di menu Profil.
-// Setiap perangkat lain punya tombol Keluarkan (wajib password), ditambah
-// "Keluarkan semua perangkat lain". Perangkat ini ditandai dan keluar lewat
+// Daftar "Perangkat yang sedang login" di menu Akun → Keamanan.
+// Setiap perangkat lain punya tombol Keluarkan, ditambah "Keluarkan semua
+// perangkat lain". Keduanya meminta password, kecuali akun yang hanya masuk lewat
+// Google karena tidak punya password. Perangkat ini ditandai dan keluar lewat
 // tombol Keluar di menu pengguna. Tanggal sudah diformat di server.
 
 "use client";
@@ -22,8 +23,9 @@ export type SessionRow = {
 
 const isPhone = (label: string) => /Android|iPhone|iPad|dalam aplikasi/.test(label);
 
-export function SessionList({ sessions }: { sessions: SessionRow[] }) {
+export function SessionList({ sessions, hasPassword }: { sessions: SessionRow[]; hasPassword: boolean }) {
   const others = sessions.filter((session) => !session.current).length;
+  const askPassword = hasPassword ? " Masukkan password Anda untuk konfirmasi." : "";
   return (
     <div className="flex flex-col gap-3">
       <ul className="divide-y rounded-lg border">
@@ -51,12 +53,14 @@ export function SessionList({ sessions }: { sessions: SessionRow[] }) {
                   size="sm"
                   variant="outline"
                   title={`Keluarkan ${session.deviceLabel}?`}
-                  description="Perangkat itu langsung keluar dari akun Anda. Masukkan password Anda untuk konfirmasi."
+                  description={`Perangkat itu langsung keluar dari akun Anda.${askPassword}`}
                   confirmLabel="Keluarkan"
                   successMessage="Perangkat dikeluarkan."
                   onConfirm={(formData) => revokeSession(session.id, formData)}
                 >
-                  {(fieldError) => <PasswordField id={`password-${session.id}`} error={fieldError("password")} />}
+                  {hasPassword
+                    ? (fieldError) => <PasswordField id={`password-${session.id}`} error={fieldError("password")} />
+                    : undefined}
                 </ActionDialog>
               )}
             </li>
@@ -71,12 +75,14 @@ export function SessionList({ sessions }: { sessions: SessionRow[] }) {
             showLabel
             variant="destructive"
             title="Keluarkan semua perangkat lain?"
-            description={`${others} perangkat lain langsung keluar dari akun Anda; hanya perangkat ini yang tetap login. Masukkan password Anda untuk konfirmasi.`}
+            description={`${others} perangkat lain langsung keluar dari akun Anda; hanya perangkat ini yang tetap login.${askPassword}`}
             confirmLabel="Keluarkan semua"
             successMessage="Semua perangkat lain dikeluarkan."
             onConfirm={(formData) => revokeOtherSessions(formData)}
           >
-            {(fieldError) => <PasswordField id="password-all" error={fieldError("password")} />}
+            {hasPassword
+              ? (fieldError) => <PasswordField id="password-all" error={fieldError("password")} />
+              : undefined}
           </ActionDialog>
         </div>
       )}

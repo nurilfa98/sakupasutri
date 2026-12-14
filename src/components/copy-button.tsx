@@ -41,11 +41,13 @@ async function copyText(text: string) {
 export function CopyButton({
   value,
   label = "Salin",
+  showLabel,
   successMessage = "Tersalin.",
   className,
 }: {
   value: string; // teks yang disalin persis seperti ini
   label?: string; // aria-label & tooltip, mis. "Salin nomor rekening BCA"
+  showLabel?: boolean; // ikon dan label tampil bersama, bukan ikon saja
   successMessage?: string;
   className?: string;
 }) {
@@ -68,14 +70,20 @@ export function CopyButton({
   return (
     <Button
       type="button"
-      variant="ghost"
-      size="icon-sm"
-      aria-label={label}
-      title={label}
+      variant={showLabel ? "outline" : "ghost"}
+      size={showLabel ? "default" : "icon-sm"}
+      aria-label={showLabel ? undefined : label}
+      title={showLabel ? undefined : label}
       onClick={handleClick}
-      className={cn("shrink-0 text-muted-foreground", copied && "text-emerald-600 dark:text-emerald-400", className)}
+      className={cn(
+        "shrink-0",
+        !showLabel && "text-muted-foreground",
+        copied && "text-emerald-600 dark:text-emerald-400",
+        className,
+      )}
     >
       {copied ? <CheckIcon /> : <CopyIcon />}
+      {showLabel && label}
     </Button>
   );
 }

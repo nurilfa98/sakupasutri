@@ -8,7 +8,7 @@ import { Suspense } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { PageHeader } from "@/components/layout/page-header";
 import { ToneBadge } from "@/components/tone-badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ListSkeleton } from "@/components/page-skeletons";
 import { ErrorStatusButtons } from "@/features/error-logs/components/error-status-buttons";
 import { ERROR_SOURCE_LABELS, ERROR_STATUS_LABELS, ERROR_STATUS_TONES } from "@/features/error-logs/constants";
 import { getErrorGroup } from "@/features/error-logs/queries";
@@ -24,7 +24,7 @@ export default function ErrorDetailPage({ params, searchParams }: PageProps<"/er
   return (
     <>
       <PageHeader title="Detail error" description="Stack trace terbaru dan kejadian terakhir." />
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<ListSkeleton />}>
         {Promise.all([params, searchParams]).then(([{ fingerprint }, query]) => (
           <ErrorDetail fingerprint={fingerprint} listHref={listHrefOf(query)} />
         ))}

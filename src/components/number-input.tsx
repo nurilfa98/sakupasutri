@@ -28,8 +28,8 @@
 //   menerima angka, atau null bila isian kosong.
 // - Ikut kembali ke defaultValue saat form di-reset (useFormReset), seperti
 //   DatePicker.
-// - `required` dipasang di isian yang terlihat, sehingga peringatan bawaan
-//   browser muncul tepat di kolom yang kosong.
+// - `required` dipasang di isian yang terlihat, sehingga ikut dicek
+//   hooks/use-field-errors.ts saat form dikirim.
 
 "use client";
 
@@ -222,6 +222,7 @@ export function NumberInput({
         ref={inputRef}
         id={id}
         type="text"
+        data-field={name}
         inputMode={allowDecimal ? "decimal" : "numeric"}
         autoComplete="off"
         placeholder={placeholder}

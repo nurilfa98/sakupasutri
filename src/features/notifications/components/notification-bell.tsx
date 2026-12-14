@@ -2,7 +2,7 @@
 // Klik membuka pratinjau 3 notifikasi belum dibaca teratas dengan tautan ke
 // halaman /notifications untuk melihat semuanya.
 //
-// Notifikasi di sini hanya in-app (lihat service.ts); email/WhatsApp tidak
+// Notifikasi di sini hanya in-app (lihat service.ts); email tidak
 // lewat komponen ini.
 //
 // - NotificationBell      : Server Component, menghitung angka awal. Membaca

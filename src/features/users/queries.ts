@@ -1,34 +1,18 @@
-// Query database untuk halaman Pengguna. Hasilnya berupa DTO tanpa
-// password_hash, aman dikirim ke komponen.
+// Query database untuk halaman Pengguna (admin platform) dan profil sendiri.
 //
 // Pemanggil WAJIB sudah mengecek permission (requirePermission("user:view"))
-// sebelum memakai fungsi di sini.
+// sebelum memakai listUsers/getUserDetail. Admin platform hanya melihat data
+// AKUN; isi keuangan pengguna tidak pernah diambil di sini.
 //
-// Soft delete: SEMUA query ke users memakai notDeleted(users) (lib/db/soft-delete.ts).
-// Satu-satunya pengecualian adalah daftar/detail "Terhapus" (opsi `deleted`),
-// yang sengaja hanya membaca baris yang sudah dihapus.
-//
-// Kenapa setiap fungsi diawali `await io()`?
-// Driver postgres.js memanggil Math.random() saat membuka koneksi. Saat
-// prerender (dev & prefetch), hasil getCurrentUser() bisa sudah ada di cache
-// sehingga query di sini ikut berjalan, lalu Next.js menolak Math.random()
-// ("encountered the unstable value Math.random()"). io() menandai bahwa
-// setelah baris ini ada operasi I/O: saat prerender ia berhenti (fallback
-// <Suspense> yang tampil), saat request biasa langsung lanjut.
-//
-// Referensi:
-// - https://orm.drizzle.team/docs/operators (eq, and, isNotNull)
-// - node_modules/next/dist/docs/01-app/03-api-reference/04-functions/io.md
-// - node_modules/next/dist/docs/01-app/02-guides/data-security.md
+// `await io()` menandai operasi I/O sehingga query tidak ikut berjalan saat
+// prerender (postgres.js memanggil Math.random() ketika membuka koneksi).
+// Referensi: node_modules/next/dist/docs/01-app/03-api-reference/04-functions/io.md
 
 import "server-only";
-import { and, asc, desc, eq, isNotNull, ne, not, type SQL } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import { and, count, desc, eq, gte, isNotNull, isNull, ne, not } from "drizzle-orm";
 import { io } from "next/cache";
-import { isRole, type Role } from "@/lib/auth/roles";
 import { db } from "@/lib/db";
-import { users } from "@/lib/db/schema";
-import { notDeleted } from "@/lib/db/soft-delete";
+import { fundViewers, householdMembers, users } from "@/lib/db/schema";
 import type { UserStatus } from "./constants";
 import type { UserFilters } from "./schemas";
 
@@ -36,126 +20,114 @@ export type UserListItem = {
   id: string;
   fullName: string;
   email: string;
-  phoneNumber: string | null;
-  role: Role;
   isActive: boolean;
-  mustChangePassword: boolean;
-  // Hanya terisi untuk pengguna yang sudah dihapus (tab "Terhapus").
-  deletedAt: Date | null;
-  deletedByName: string | null;
-};
-
-export type UserDetail = UserListItem & {
+  emailVerifiedAt: Date | null;
   createdAt: Date;
 };
-
-// Pelaku penghapusan, untuk kolom "Dihapus oleh". Alias karena tabel users
-// di-join ke dirinya sendiri.
-const deleter = alias(users, "deleter");
 
 const listColumns = {
   id: users.id,
   fullName: users.fullName,
   email: users.email,
-  phoneNumber: users.phoneNumber,
-  role: users.role,
   isActive: users.isActive,
-  mustChangePassword: users.mustChangePassword,
-  deletedAt: users.deletedAt,
-  deletedByName: deleter.fullName,
-  deletedByRole: deleter.role,
+  emailVerifiedAt: users.emailVerifiedAt,
+  createdAt: users.createdAt,
 };
 
-// Akun DEVELOPER bersifat privat: TIDAK ikut daftar maupun detail pengguna, untuk
-// siapa pun (termasuk developer sendiri). Profil pribadi developer tetap bisa
-// dibuka lewat getOwnProfile(). Nama penghapus yang developer juga disamarkan.
-const hideDevelopers = ne(users.role, "DEVELOPER");
+// Akun admin platform sendiri tidak ikut daftar maupun detail.
+const hideSuperadmin = ne(users.role, "SUPERADMIN");
 
-// Filter role, status, dan tab "Terhapus" dari URL (halaman /users). Pencarian
-// nama/email berjalan di browser (components/data-table), jadi tidak di sini.
 export async function listUsers(filters: UserFilters): Promise<UserListItem[]> {
   await io();
-
-  const rows = await db
+  return db
     .select(listColumns)
     .from(users)
-    .leftJoin(deleter, eq(users.deletedBy, deleter.id))
-    .where(
-      and(
-        filters.deleted ? isNotNull(users.deletedAt) : notDeleted(users),
-        hideDevelopers,
-        filters.role ? eq(users.role, filters.role) : undefined,
-        // Status akun tidak bermakna untuk pengguna yang sudah dihapus.
-        filters.status && !filters.deleted ? statusCondition(filters.status) : undefined,
-      ),
-    )
-    .orderBy(filters.deleted ? desc(users.deletedAt) : asc(users.fullName));
-
-  return rows.flatMap(toListItem);
+    .where(and(hideSuperadmin, filters.status ? statusCondition(filters.status) : undefined))
+    .orderBy(desc(users.createdAt));
 }
 
-// Satu pengguna. `deleted: true` mencari di antara pengguna yang sudah dihapus
-// (dipakai halaman detail untuk menawarkan "Pulihkan").
-export async function getUserDetail(id: string, options: { deleted?: boolean } = {}): Promise<UserDetail | null> {
-  return findUserDetail(
-    and(eq(users.id, id), hideDevelopers, options.deleted ? isNotNull(users.deletedAt) : notDeleted(users)),
-  );
-}
+const RECENT_DAYS = 7;
 
-// Akun milik sendiri (halaman & action Profil). Boleh juga untuk akun developer.
-export async function getOwnProfile(userId: string): Promise<UserDetail | null> {
-  return findUserDetail(and(eq(users.id, userId), notDeleted(users)));
-}
-
-async function findUserDetail(where: SQL | undefined): Promise<UserDetail | null> {
+// Untuk beranda admin platform.
+export async function summarizeUsers(latestLimit: number) {
   await io();
-  const [row] = await db
-    .select({ ...listColumns, createdAt: users.createdAt })
-    .from(users)
-    .leftJoin(deleter, eq(users.deletedBy, deleter.id))
-    .where(where)
-    .limit(1);
-
-  const [item] = row ? toListItem(row) : [];
-  return item && row ? { ...item, createdAt: row.createdAt } : null;
+  const since = new Date(Date.now() - RECENT_DAYS * 24 * 60 * 60 * 1000);
+  const [total, recent, latest] = await Promise.all([
+    db.$count(users, hideSuperadmin),
+    db.$count(users, and(hideSuperadmin, gte(users.createdAt, since))),
+    db.select(listColumns).from(users).where(hideSuperadmin).orderBy(desc(users.createdAt)).limit(latestLimit),
+  ]);
+  return { total, recent, latest };
 }
 
-type ListRow = Omit<UserListItem, "role" | "deletedByName"> & {
-  role: string;
-  deletedByName: string | null;
-  deletedByRole: string | null;
+export type UserDetail = UserListItem & {
+  hasPassword: boolean;
+  hasGoogle: boolean;
+  // Dampak bila akun dihapus, tanpa membuka isi datanya.
+  household: { memberRole: string; memberCount: number } | null;
+  watchedFundCount: number;
 };
 
-// Baris dengan role yang tidak dikenal (data rusak) dilewati, bukan error:
-// CHECK constraint di database seharusnya mencegahnya. Nama penghapus yang
-// berrole DEVELOPER disamarkan karena akun itu privat.
-function toListItem(row: ListRow): UserListItem[] {
-  if (!isRole(row.role)) return [];
-  const hideDeleter = row.deletedByRole === "DEVELOPER";
-  return [
-    {
-      id: row.id,
-      fullName: row.fullName,
-      email: row.email,
-      phoneNumber: row.phoneNumber,
-      role: row.role,
-      isActive: row.isActive,
-      mustChangePassword: row.mustChangePassword,
-      deletedAt: row.deletedAt,
-      deletedByName: hideDeleter ? null : row.deletedByName,
-    },
-  ];
+export async function getUserDetail(id: string): Promise<UserDetail | null> {
+  await io();
+  const [row] = await db
+    .select({ ...listColumns, passwordHash: users.passwordHash, googleSubject: users.googleSubject })
+    .from(users)
+    .where(and(eq(users.id, id), hideSuperadmin))
+    .limit(1);
+  if (!row) return null;
+
+  const [[membership], [watched]] = await Promise.all([
+    db
+      .select({ householdId: householdMembers.householdId, memberRole: householdMembers.memberRole })
+      .from(householdMembers)
+      .where(eq(householdMembers.userId, id)),
+    db.select({ total: count() }).from(fundViewers).where(eq(fundViewers.userId, id)),
+  ]);
+  const { passwordHash, googleSubject, ...user } = row;
+  return {
+    ...user,
+    hasPassword: !!passwordHash,
+    hasGoogle: !!googleSubject,
+    household: membership
+      ? {
+          memberRole: membership.memberRole,
+          memberCount: await db.$count(householdMembers, eq(householdMembers.householdId, membership.householdId)),
+        }
+      : null,
+    watchedFundCount: watched.total,
+  };
 }
 
-// Sama dengan urutan StatusBadge (user-badges.tsx): nonaktif menang atas
-// "menunggu login".
+// Akun milik sendiri (halaman Akun). Boleh juga untuk admin platform.
+export type OwnAccount = { id: string; fullName: string; email: string; hasPassword: boolean; hasGoogle: boolean };
+
+export async function getOwnAccount(userId: string): Promise<OwnAccount | null> {
+  await io();
+  const [row] = await db
+    .select({
+      id: users.id,
+      fullName: users.fullName,
+      email: users.email,
+      passwordHash: users.passwordHash,
+      googleSubject: users.googleSubject,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  if (!row) return null;
+  const { passwordHash, googleSubject, ...account } = row;
+  return { ...account, hasPassword: !!passwordHash, hasGoogle: !!googleSubject };
+}
+
+// Sama dengan urutan userStatus() di components/user-badges.tsx.
 function statusCondition(status: UserStatus) {
   switch (status) {
     case "INACTIVE":
       return not(users.isActive);
-    case "PENDING_LOGIN":
-      return and(eq(users.isActive, true), eq(users.mustChangePassword, true));
+    case "UNVERIFIED":
+      return and(users.isActive, isNull(users.emailVerifiedAt));
     case "ACTIVE":
-      return and(eq(users.isActive, true), eq(users.mustChangePassword, false));
+      return and(users.isActive, isNotNull(users.emailVerifiedAt));
   }
 }

@@ -8,7 +8,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TableSkeleton } from "@/components/page-skeletons";
 import { AuditLogTable } from "@/features/audit/components/audit-log-table";
 import { AUDIT_CATEGORY_LABELS, AUDIT_PAGE_LIMIT, auditActionInfo } from "@/features/audit/constants";
 import { formatAuditChanges } from "@/features/audit/format-values";
@@ -25,7 +25,7 @@ export default function AuditPage({ searchParams }: PageProps<"/audit">) {
   return (
     <>
       <PageHeader title="Audit Log" description="Riwayat aktivitas: siapa melakukan apa dan kapan." />
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<TableSkeleton />}>
         <AuditContent searchParams={searchParams} />
       </Suspense>
     </>

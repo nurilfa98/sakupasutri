@@ -30,9 +30,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
+import { FieldEditContext, useFieldErrors, type FieldErrorOf } from "@/hooks/use-field-errors";
 import type { ActionResult } from "@/types/action-result";
-
-type FieldErrorOf = (name: string) => string | undefined;
 
 export function ActionDialog({
   label,
@@ -70,19 +69,18 @@ export function ActionDialog({
 }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<Extract<ActionResult, { success: false }> | null>(null);
-
-  const fieldError: FieldErrorOf = (name) => error?.fieldErrors?.[name]?.[0];
+  const { errorOf, setErrors, clearError, validate, handleChange } = useFieldErrors();
   const iconOnly = !!icon && !showLabel;
 
   function handleOpenChange(next: boolean) {
     if (pending) return;
     setOpen(next);
-    if (next) setError(null);
+    if (next) setErrors({});
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!validate(event.currentTarget)) return;
     const formData = new FormData(event.currentTarget);
     const closeNow = !children; // tanpa isian: tidak ada yang perlu diperbaiki di dalam dialog
     startTransition(async () => {
@@ -93,8 +91,9 @@ export function ActionDialog({
         notify.success(successMessage);
         onSuccess?.();
       } else {
-        setError(result);
-        if (!result.fieldErrors) {
+        if (result.fieldErrors) {
+          setErrors(result.fieldErrors);
+        } else {
           setOpen(false);
           notify.error(result.message);
         }
@@ -125,12 +124,16 @@ export function ActionDialog({
       <AlertDialog open={open} onOpenChange={handleOpenChange}>
         {/* HP: hampir selebar layar (margin 8px) dan bisa digulir bila isiannya panjang. */}
         <AlertDialogContent className="max-h-[calc(100dvh-1rem)] overflow-y-auto data-[size=default]:max-w-[calc(100%-1rem)] data-[size=default]:sm:max-w-md">
-          <form onSubmit={handleSubmit} className="contents">
+          <form noValidate onSubmit={handleSubmit} onChange={handleChange} className="contents">
             <AlertDialogHeader>
               <AlertDialogTitle>{title}</AlertDialogTitle>
               <AlertDialogDescription>{description}</AlertDialogDescription>
             </AlertDialogHeader>
-            {children && <FieldGroup>{children(fieldError)}</FieldGroup>}
+            {children && (
+              <FieldEditContext value={clearError}>
+                <FieldGroup>{children(errorOf)}</FieldGroup>
+              </FieldEditContext>
+            )}
             <AlertDialogFooter>
               <AlertDialogCancel disabled={pending}>Batal</AlertDialogCancel>
               <Button type="submit" variant={variant === "destructive" ? "destructive" : "brand"} disabled={pending}>

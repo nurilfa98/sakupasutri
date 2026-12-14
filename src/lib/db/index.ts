@@ -25,12 +25,26 @@ if (env.NODE_ENV !== "production") globalForDb.pgClient = client;
 
 export const db = drizzle({ client, schema });
 
+// Tipe `tx` di dalam db.transaction(async (tx) => ...), dan fungsi yang boleh
+// dipanggil di dalam maupun di luar transaksi.
+export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type Executor = typeof db | Transaction;
+
 // Error "unique violation" dari PostgreSQL (kode 23505), misalnya email sudah
 // dipakai user lain. Drizzle membungkus error asli postgres.js di `cause`.
 // Daftar kode: https://www.postgresql.org/docs/current/errcodes-appendix.html
 export function isUniqueViolation(error: unknown) {
   const code = (e: unknown) => (e as { code?: unknown } | null)?.code;
   return code(error) === "23505" || code((error as { cause?: unknown } | null)?.cause) === "23505";
+}
+
+// Error "foreign key violation" (kode 23503): data yang mau dihapus masih
+// dipakai tabel lain. Semua foreign key di proyek ini RESTRICT.
+export function isForeignKeyViolation(error: unknown) {
+  const code = (e: unknown) => (e as { code?: unknown } | null)?.code;
+  // 23001 = restrict_violation (PostgreSQL 18 ke atas untuk ON DELETE RESTRICT).
+  const matches = (value: unknown) => value === "23503" || value === "23001";
+  return matches(code(error)) || matches(code((error as { cause?: unknown } | null)?.cause));
 }
 
 // Nama constraint yang dilanggar (postgres.js: `constraint_name`), untuk

@@ -1,7 +1,7 @@
 // Badge berwarna sesuai arti status (aturan warna aplikasi). Semua badge
 // status di aplikasi memakai komponen ini, supaya satu arti = satu warna.
 //
-//   success = selesai/berhasil (emerald)    active  = sedang berjalan (indigo)
+//   success = selesai/berhasil (emerald)    active  = sedang berjalan (toska)
 //   pending = menunggu/netral (slate)       warning = perlu perhatian/terlambat (amber)
 //   danger  = ditolak/bermasalah (rose)
 //
@@ -17,8 +17,7 @@ export type Tone = "success" | "active" | "pending" | "warning" | "danger";
 const TONES: Record<Tone, string> = {
   success:
     "border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300",
-  active:
-    "border-indigo-200 bg-indigo-100 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300",
+  active: "border-brand/20 bg-brand-soft text-brand-soft-foreground",
   pending: "border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300",
   warning:
     "border-amber-200 bg-amber-100 text-amber-700 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300",

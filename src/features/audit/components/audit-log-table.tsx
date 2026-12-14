@@ -18,7 +18,7 @@ import { ToneBadge, type Tone } from "@/components/tone-badge";
 import { AUDIT_CATEGORIES, AUDIT_CATEGORY_LABELS } from "@/features/audit/constants";
 import type { AuditFilters } from "@/features/audit/schemas";
 import { MONTH_NAMES } from "@/lib/format";
-import { AuditDetailSheet } from "./audit-detail-sheet";
+import { AuditDetailDialog } from "./audit-detail-dialog";
 
 export type AuditLogTableRow = {
   id: string;
@@ -86,7 +86,7 @@ const COLUMNS = column.columns([
     id: "detail",
     header: "Aksi",
     meta: { className: "w-16 text-center" },
-    cell: ({ row }) => <AuditDetailSheet row={row.original} />,
+    cell: ({ row }) => <AuditDetailDialog row={row.original} />,
   }),
 ]);
 
@@ -193,7 +193,7 @@ function AuditLogCard({ row }: { row: AuditLogTableRow }) {
           {row.actorEmail && <span className="truncate text-xs text-muted-foreground">{row.actorEmail}</span>}
         </div>
         <div className="-mt-1 -mr-1 shrink-0">
-          <AuditDetailSheet row={row} />
+          <AuditDetailDialog row={row} />
         </div>
       </div>
       <div>

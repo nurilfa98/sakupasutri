@@ -96,7 +96,7 @@ export async function AdminHome() {
                 <li key={user.id}>
                   <Link
                     href={`/users/${user.id}`}
-                    className="flex min-h-16 items-center justify-between gap-3 px-4 py-3 outline-none hover:bg-muted/60 focus-visible:bg-muted"
+                    className="flex min-h-16 items-center justify-between gap-3 px-4 py-3 outline-none hover:bg-brand-soft focus-visible:bg-brand-soft"
                   >
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate font-semibold">{user.fullName}</span>

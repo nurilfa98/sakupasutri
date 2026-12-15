@@ -24,7 +24,7 @@ export function HeaderNav({ kind }: { kind: NavKind }) {
               "flex h-10 items-center gap-1.5 rounded-full px-3 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring lg:px-3.5",
               active
                 ? "bg-hero font-bold text-hero-foreground"
-                : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
+                : "font-medium text-muted-foreground hover:bg-brand-soft hover:text-brand-soft-foreground",
             )}
           >
             <item.icon className="hidden size-4 lg:block" />

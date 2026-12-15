@@ -10,6 +10,7 @@
 
 import { MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
+import { NAV_ICON_BUTTON_CLASS } from "@/components/layout/nav-config";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -25,7 +26,9 @@ export function ThemeToggle() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="Ganti tema" />}>
+      <DropdownMenuTrigger
+        render={<Button variant="ghost" size="icon" className={NAV_ICON_BUTTON_CLASS} aria-label="Ganti tema" />}
+      >
         <SunIcon className="scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
         <MoonIcon className="absolute scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
       </DropdownMenuTrigger>

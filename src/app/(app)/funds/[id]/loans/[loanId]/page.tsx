@@ -1,5 +1,5 @@
-// Halaman /funds/[id]/loans/[loanId]: kemajuan pinjaman, catat cicilan, riwayat
-// cicilan, ubah, dan hapus.
+// Halaman /funds/[id]/loans/[loanId]: kemajuan pinjaman dan riwayat cicilan.
+// Catat cicilan, ubah, dan hapus dibuka sebagai panel (sheet) supaya halaman tetap pendek.
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -8,9 +8,9 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Money } from "@/components/money";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageSkeleton } from "@/components/page-skeletons";
-import { DeleteLoan, DeleteRepayment } from "@/features/funds/components/delete-buttons";
-import { LoanForm, RepaymentForm } from "@/features/funds/components/fund-forms";
+import { DeleteRepayment } from "@/features/funds/components/delete-buttons";
 import { LoanProgress } from "@/features/funds/components/loan-card";
+import { LoanEditSheet, RepaymentSheet } from "@/features/funds/components/loan-sheets";
 import { summarizeFund } from "@/features/funds/ledger";
 import { toLoanView } from "@/features/funds/loan-view";
 import { getLoan, listRepayments } from "@/features/funds/queries";
@@ -42,7 +42,28 @@ async function LoanContent({ id, loanId }: { id: string; loanId: string }) {
 
   return (
     <>
-      <PageHeader title="Pinjaman" description={fund.name} backHref={`/funds/${fund.id}/loans`} />
+      <PageHeader
+        title="Pinjaman"
+        description={fund.name}
+        backHref={`/funds/${fund.id}/loans`}
+        action={
+          <LoanEditSheet
+            fundId={fund.id}
+            today={today}
+            held={held}
+            canDelete={repayments.length === 0}
+            loan={{
+              id: loan.id,
+              borrowerName: loan.borrowerName,
+              amount: loan.amount,
+              loanDate: loan.loanDate,
+              purpose: loan.purpose,
+              dueDate: loan.dueDate,
+              proofHref: loan.proofKey && `/api/proofs/loan/${loan.id}`,
+            }}
+          />
+        }
+      />
       <Card>
         <CardContent>
           <LoanProgress loan={toLoanView(loan)} />
@@ -50,14 +71,7 @@ async function LoanContent({ id, loanId }: { id: string; loanId: string }) {
       </Card>
 
       {loan.remaining > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Catat cicilan</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <RepaymentForm fundId={fund.id} loanId={loan.id} remaining={loan.remaining} today={today} />
-          </CardContent>
-        </Card>
+        <RepaymentSheet fundId={fund.id} loanId={loan.id} remaining={loan.remaining} today={today} />
       )}
 
       <Card>
@@ -94,34 +108,6 @@ async function LoanContent({ id, loanId }: { id: string; loanId: string }) {
           )}
         </CardContent>
       </Card>
-
-      <details className="rounded-2xl border bg-card">
-        <summary className="cursor-pointer px-5 py-4 font-semibold">Ubah data pinjaman</summary>
-        <div className="border-t p-5">
-          <LoanForm
-            fundId={fund.id}
-            today={today}
-            held={held}
-            loan={{
-              id: loan.id,
-              borrowerName: loan.borrowerName,
-              amount: loan.amount,
-              loanDate: loan.loanDate,
-              purpose: loan.purpose,
-              dueDate: loan.dueDate,
-              proofHref: loan.proofKey && `/api/proofs/loan/${loan.id}`,
-            }}
-          />
-        </div>
-      </details>
-
-      {repayments.length === 0 && (
-        <Card>
-          <CardContent>
-            <DeleteLoan fundId={fund.id} id={loan.id} borrowerName={loan.borrowerName} />
-          </CardContent>
-        </Card>
-      )}
     </>
   );
 }

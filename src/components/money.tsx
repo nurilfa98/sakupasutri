@@ -10,6 +10,7 @@
 
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { useSyncExternalStore } from "react";
+import { NAV_ICON_BUTTON_CLASS } from "@/components/layout/nav-config";
 import { Button } from "@/components/ui/button";
 import { formatRupiah, formatRupiahCompact } from "@/lib/format";
 import { HIDE_MONEY_KEY } from "@/lib/hide-money";
@@ -67,7 +68,15 @@ export function HideMoneyToggle() {
 
   const label = hidden ? "Tampilkan nominal" : "Sembunyikan nominal";
   return (
-    <Button variant="ghost" size="icon" aria-label={label} title={label} aria-pressed={hidden} onClick={toggle}>
+    <Button
+      variant="ghost"
+      size="icon"
+      className={NAV_ICON_BUTTON_CLASS}
+      aria-label={label}
+      title={label}
+      aria-pressed={hidden}
+      onClick={toggle}
+    >
       {hidden ? <EyeOffIcon className="size-5" /> : <EyeIcon className="size-5" />}
     </Button>
   );

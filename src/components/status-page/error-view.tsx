@@ -48,7 +48,7 @@ export function ErrorView({
             Halaman ini gagal dimuat. Biasanya hanya sementara: tekan <strong>Coba lagi</strong>. Bila masih terjadi,
             hubungi pengelola aplikasi.
           </p>
-          {digest && <p className="mt-2 font-mono text-xs">Kode error: {digest}</p>}
+          {digest && <p className="mt-2 text-xs">Kode error: {digest}</p>}
         </>
       }
     >

@@ -80,7 +80,7 @@ async function AssetsContent() {
       <li key={asset.id}>
         <Link
           href={`/assets/${asset.id}`}
-          className="flex min-h-16 items-center gap-3 px-4 py-3 outline-none hover:bg-muted/60 focus-visible:bg-muted"
+          className="flex min-h-16 items-center gap-3 px-4 py-3 outline-none hover:bg-brand-soft focus-visible:bg-brand-soft"
         >
           <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold">{asset.name}</span>

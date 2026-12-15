@@ -62,7 +62,7 @@ export function UserMenu({ user }: { user: Pick<CurrentUser, "fullName" | "email
             variant="ghost"
             aria-label={`Menu ${user.fullName}`}
             title={user.fullName}
-            className="h-auto rounded-full p-0 max-md:ml-1"
+            className="h-auto rounded-full p-0 hover:ring-2 hover:ring-brand/40 aria-expanded:ring-2 aria-expanded:ring-brand/40 max-md:ml-1"
           />
         }
       >

@@ -41,3 +41,8 @@ export const RECORD_HREF = "/balances";
 export function isActivePath(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
+
+// Hover tombol ikon di header (mata, tema, lonceng, kembali). Menimpa varian ghost,
+// termasuk versi gelap dan saat menunya terbuka (aria-expanded).
+export const NAV_ICON_BUTTON_CLASS =
+  "hover:bg-brand-soft hover:text-brand-soft-foreground aria-expanded:bg-brand-soft aria-expanded:text-brand-soft-foreground dark:hover:bg-brand-soft";

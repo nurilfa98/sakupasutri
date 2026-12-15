@@ -94,7 +94,7 @@ async function LoansContent({ params, searchParams }: Props) {
             <li key={loan.id}>
               <Link
                 href={`${base}/${loan.id}`}
-                className="block rounded-2xl border bg-card p-4 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
+                className="block rounded-2xl border bg-card p-4 outline-none hover:bg-brand-soft focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <LoanProgress loan={toLoanView(loan)} />
               </Link>

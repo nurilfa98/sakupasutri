@@ -8,7 +8,7 @@
 // Referensi: node_modules/next/dist/docs/01-app/01-getting-started/03-layouts-and-pages.md
 
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Geist_Mono, Inter } from "next/font/google";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { Toaster } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -20,7 +20,7 @@ import "./globals.css";
 
 // globals.css (dari shadcn) memakai variabel --font-sans, jadi nama
 // variabel font di sini harus sama.
-const jakartaSans = Plus_Jakarta_Sans({
+const inter = Inter({
   variable: "--font-sans",
   subsets: ["latin"],
 });
@@ -55,11 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // suppressHydrationWarning: next-themes memasang class "dark" di <html>
     // sebelum React berjalan, jadi class-nya memang berbeda dengan hasil server.
-    <html
-      lang="id"
-      className={`${jakartaSans.variable} ${geistMono.variable} h-full antialiased`}
-      suppressHydrationWarning
-    >
+    <html lang="id" className={`${inter.variable} ${geistMono.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="flex min-h-full flex-col">
         {/* Memasang pilihan "sembunyikan nominal" sebelum halaman digambar.
             Referensi: node_modules/next/dist/docs/01-app/02-guides/preventing-flash-before-hydration.md */}

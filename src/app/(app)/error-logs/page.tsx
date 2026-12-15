@@ -134,7 +134,7 @@ async function ErrorGroupList({
         <li key={group.fingerprint}>
           <Link
             href={`/error-logs/${group.fingerprint}${filterQuery ? `?${filterQuery}` : ""}`}
-            className="flex flex-col gap-2 rounded-xl border bg-card p-3 transition-colors hover:bg-muted/50 sm:p-4"
+            className="flex flex-col gap-2 rounded-xl border bg-card p-3 transition-colors hover:bg-brand-soft sm:p-4"
           >
             <div className="flex flex-wrap items-center gap-1.5">
               <ToneBadge tone={ERROR_STATUS_TONES[group.status]}>{ERROR_STATUS_LABELS[group.status]}</ToneBadge>
@@ -143,7 +143,7 @@ async function ErrorGroupList({
             </div>
             <p className="line-clamp-2 text-sm font-medium break-words">{group.message}</p>
             {(group.actionName || group.path) && (
-              <p className="truncate font-mono text-xs text-muted-foreground">
+              <p className="truncate text-xs text-muted-foreground">
                 {[group.actionName, group.path].filter(Boolean).join("  ·  ")}
               </p>
             )}

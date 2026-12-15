@@ -101,7 +101,7 @@ export function NotificationBellLive({ initial }: { initial: BellState }) {
         <Link
           href="/notifications"
           onClick={() => setOpen(false)}
-          className="flex min-h-11 items-center justify-center gap-1 border-t px-4 py-3 text-sm font-medium text-brand transition-colors hover:bg-muted/50"
+          className="flex min-h-11 items-center justify-center gap-1 border-t px-4 py-3 text-sm font-medium text-brand transition-colors hover:bg-brand-soft"
         >
           Lihat semua notifikasi
           <ChevronRightIcon className="size-4" />
@@ -115,7 +115,7 @@ function PreviewRow({ item, onNavigate }: { item: BellItem; onNavigate: () => vo
   return (
     <Link
       href={item.href}
-      className="flex min-h-11 items-start gap-3 px-4 py-2.5 transition-colors hover:bg-muted/50"
+      className="flex min-h-11 items-start gap-3 px-4 py-2.5 transition-colors hover:bg-brand-soft"
       onClick={() => {
         // Dianggap dibaca begitu dibuka (sama dengan daftar di /notifications).
         void markNotificationRead(item.id).catch(() => undefined);

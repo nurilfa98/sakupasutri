@@ -63,7 +63,7 @@ async function FundsContent() {
             >
               <span className="block font-bold">{fund.name}</span>
               <span className="block text-sm">Dipegang {SPOUSE_LABELS[fund.holder].toLowerCase()}</span>
-              <Money value={summaries.get(fund.id)!.held} className="text-xl font-extrabold" />
+              <Money value={summaries.get(fund.id)!.held} className="text-lg font-extrabold" />
             </Link>
           </li>
         ))}

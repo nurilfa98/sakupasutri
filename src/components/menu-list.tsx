@@ -9,7 +9,7 @@ import type { ComponentProps, ReactNode } from "react";
 type RowProps = { icon: LucideIcon; title: string; description?: ReactNode };
 
 const ROW_CLASS =
-  "flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left outline-none hover:bg-muted/60 focus-visible:bg-muted";
+  "flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left outline-none hover:bg-brand-soft focus-visible:bg-brand-soft";
 
 export function MenuList({ title, children }: { title?: string; children: ReactNode }) {
   return (

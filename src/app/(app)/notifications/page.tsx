@@ -92,7 +92,7 @@ async function NotificationsContent() {
               href={item.href}
               isRead={item.isRead}
               className={cn(
-                "flex h-full min-h-11 items-start gap-3 rounded-2xl border bg-card p-4 transition-colors hover:bg-muted/50",
+                "flex h-full min-h-11 items-start gap-3 rounded-2xl border bg-card p-4 transition-colors hover:bg-brand-soft",
                 item.isRead && "opacity-70",
               )}
             >

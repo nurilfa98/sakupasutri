@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ActionForm } from "@/components/action-form";
 import { ChoiceCards } from "@/components/choice-cards";
 import { DatePicker } from "@/components/date-picker";
@@ -11,6 +11,7 @@ import { OptionSelect } from "@/components/option-select";
 import { FormField, TextField } from "@/components/text-field";
 import { SPOUSE_LABELS, SPOUSES, type Spouse } from "@/features/households/constants";
 import { formatRupiah } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { addRepayment, saveFund, saveLoan, saveTransaction } from "../actions";
 import { FUND_CATEGORIES, FUND_CATEGORY_LABELS, type FundDirection } from "../constants";
 import { ProofField } from "./proof-field";
@@ -23,12 +24,14 @@ function AmountField({
   defaultValue,
   description,
   error,
+  compact,
 }: {
   id?: string;
   label?: string;
   defaultValue?: number;
   description?: string;
   error?: string;
+  compact?: boolean; // isian lebih pendek, untuk form yang dibuka di dialog
 }) {
   return (
     <FormField id={id} label={label} description={description} error={error}>
@@ -45,7 +48,10 @@ function AmountField({
           required
           placeholder="0"
           aria-invalid={!!error}
-          className="h-14 pl-10 text-2xl font-extrabold tabular-nums md:text-2xl"
+          className={cn(
+            "pl-10 font-extrabold tabular-nums",
+            compact ? "h-12 text-xl md:text-xl" : "h-14 text-2xl md:text-2xl",
+          )}
         />
       </div>
     </FormField>
@@ -192,10 +198,14 @@ export function LoanForm({
   today,
   held,
   loan,
+  onSuccess,
+  footer,
 }: {
   fundId: string;
   today: string;
   held: number;
+  onSuccess?: () => void; // misal menutup panel tempat form ini dibuka
+  footer?: ReactNode; // di sebelah tombol simpan, misal tombol hapus
   loan?: {
     id: string;
     borrowerName: string;
@@ -213,22 +223,27 @@ export function LoanForm({
       submitLabel={loan ? "Simpan perubahan" : "Catat pinjaman"}
       successMessage="Pinjaman disimpan."
       successHref={loan ? undefined : `/funds/${fundId}/loans`}
+      onSuccess={onSuccess}
+      footer={footer}
     >
       {(error) => (
         <>
-          <TextField
-            name="borrowerName"
-            label="Siapa yang meminjam"
-            defaultValue={loan?.borrowerName}
-            autoComplete="off"
-            required
-            error={error("borrowerName")}
-          />
-          <AmountField
-            defaultValue={loan?.amount}
-            description={loan ? undefined : `Uang yang dipegang sekarang ${formatRupiah(held)}.`}
-            error={error("amount")}
-          />
+          <div className="grid gap-5 sm:grid-cols-2">
+            <TextField
+              name="borrowerName"
+              label="Siapa yang meminjam"
+              defaultValue={loan?.borrowerName}
+              autoComplete="off"
+              required
+              error={error("borrowerName")}
+            />
+            <AmountField
+              compact
+              defaultValue={loan?.amount}
+              description={loan ? undefined : `Uang yang dipegang sekarang ${formatRupiah(held)}.`}
+              error={error("amount")}
+            />
+          </div>
           <TextField
             name="purpose"
             label="Untuk apa"
@@ -238,25 +253,27 @@ export function LoanForm({
             required
             error={error("purpose")}
           />
-          <FormField id="loanDate" label="Tanggal pinjam" error={error("loanDate")}>
-            <DatePicker
-              id="loanDate"
-              name="loanDate"
-              defaultValue={loan ? (loan.loanDate ?? "") : today}
-              max={today}
-              required
-              aria-invalid={!!error("loanDate")}
-            />
-          </FormField>
-          <FormField id="dueDate" label="Janji dikembalikan" error={error("dueDate")}>
-            <DatePicker
-              id="dueDate"
-              name="dueDate"
-              defaultValue={loan?.dueDate ?? ""}
-              placeholder="Belum ditentukan"
-              aria-invalid={!!error("dueDate")}
-            />
-          </FormField>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <FormField id="loanDate" label="Tanggal pinjam" error={error("loanDate")}>
+              <DatePicker
+                id="loanDate"
+                name="loanDate"
+                defaultValue={loan ? (loan.loanDate ?? "") : today}
+                max={today}
+                required
+                aria-invalid={!!error("loanDate")}
+              />
+            </FormField>
+            <FormField id="dueDate" label="Janji dikembalikan" error={error("dueDate")}>
+              <DatePicker
+                id="dueDate"
+                name="dueDate"
+                defaultValue={loan?.dueDate ?? ""}
+                placeholder="Belum ditentukan"
+                aria-invalid={!!error("dueDate")}
+              />
+            </FormField>
+          </div>
           <ProofField currentHref={loan?.proofHref} error={error("proof")} />
         </>
       )}
@@ -269,11 +286,13 @@ export function RepaymentForm({
   loanId,
   remaining,
   today,
+  onSuccess,
 }: {
   fundId: string;
   loanId: string;
   remaining: number;
   today: string;
+  onSuccess?: () => void;
 }) {
   // Key baru mengosongkan form setelah cicilan tersimpan.
   const [version, setVersion] = useState(0);
@@ -284,7 +303,10 @@ export function RepaymentForm({
       hidden={{ fundId, loanId }}
       submitLabel="Catat cicilan"
       successMessage="Cicilan dicatat."
-      onSuccess={() => setVersion((current) => current + 1)}
+      onSuccess={() => {
+        setVersion((current) => current + 1);
+        onSuccess?.();
+      }}
     >
       {(error) => (
         <>

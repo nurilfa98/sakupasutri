@@ -56,7 +56,7 @@ async function ErrorDetail({ fingerprint, listHref }: { fingerprint: string; lis
         <div className="flex flex-wrap items-center gap-1.5">
           <ToneBadge tone={ERROR_STATUS_TONES[group.status]}>{ERROR_STATUS_LABELS[group.status]}</ToneBadge>
           <ToneBadge tone="pending">{ERROR_SOURCE_LABELS[group.source]}</ToneBadge>
-          {group.errorName && <span className="font-mono text-xs text-muted-foreground">{group.errorName}</span>}
+          {group.errorName && <span className="text-xs text-muted-foreground">{group.errorName}</span>}
         </div>
         <p className="text-base font-medium break-words">{group.message}</p>
         <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -66,7 +66,7 @@ async function ErrorDetail({ fingerprint, listHref }: { fingerprint: string; lis
           <Item label="Pertama terjadi">{formatDateTime(group.firstSeen)}</Item>
           <Item label="Terakhir terjadi">{formatDateTime(group.lastSeen)}</Item>
           <Item label="Aksi / route">
-            <span className="font-mono text-xs break-all">{group.actionName ?? "-"}</span>
+            <span className="text-xs break-all">{group.actionName ?? "-"}</span>
           </Item>
         </dl>
         {group.note && (
@@ -108,14 +108,14 @@ async function ErrorDetail({ fingerprint, listHref }: { fingerprint: string; lis
                 {item.role && ` (${item.role})`}
               </p>
               {item.path && (
-                <p className="font-mono text-xs break-all text-muted-foreground">
+                <p className="text-xs break-all text-muted-foreground">
                   {item.method ? `${item.method} ` : ""}
                   {item.path}
                 </p>
               )}
-              {item.digest && <p className="font-mono text-xs text-muted-foreground">Kode error: {item.digest}</p>}
+              {item.digest && <p className="text-xs text-muted-foreground">Kode error: {item.digest}</p>}
               {item.context && (
-                <p className="font-mono text-xs break-all text-muted-foreground">{JSON.stringify(item.context)}</p>
+                <p className="text-xs break-all text-muted-foreground">{JSON.stringify(item.context)}</p>
               )}
               {item.userAgent && <p className="truncate text-xs text-muted-foreground">{item.userAgent}</p>}
             </li>

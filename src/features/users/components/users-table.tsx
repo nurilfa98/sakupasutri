@@ -74,7 +74,7 @@ export function UsersTable({ users, filters }: { users: UserRow[]; filters: User
       activeFilterCount={filters.status ? 1 : 0}
       pending={pending}
       renderCard={(user) => (
-        <div className="relative flex items-start justify-between gap-2 rounded-2xl border bg-card p-4 hover:bg-muted/50">
+        <div className="relative flex items-start justify-between gap-2 rounded-2xl border bg-card p-4 hover:bg-brand-soft">
           <div className="flex min-w-0 flex-col">
             <Link href={`/users/${user.id}`} className="truncate font-medium after:absolute after:inset-0">
               {user.fullName}

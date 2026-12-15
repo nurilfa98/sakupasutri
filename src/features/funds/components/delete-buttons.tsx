@@ -28,21 +28,25 @@ export function DeleteTransaction({ fundId, id, title }: { fundId: string; id: s
   );
 }
 
+// Hanya tombol (tanpa baris penjelasan): dipasang di baris tombol form ubah pinjaman.
+// Penjelasan bahwa penghapusan tetap tercatat ada di dialog konfirmasinya.
 export function DeleteLoan({ fundId, id, borrowerName }: { fundId: string; id: string; borrowerName: string }) {
   const router = useRouter();
   return (
-    <ActionRow title="Hapus pinjaman" description={VISIBLE_IN_HISTORY}>
-      <ActionDialog
-        label="Hapus"
-        variant="destructive"
-        title={`Hapus pinjaman ${borrowerName}?`}
-        description={VISIBLE_IN_HISTORY}
-        confirmLabel="Hapus"
-        successMessage="Pinjaman dihapus."
-        onConfirm={() => deleteLoan(fundId, id)}
-        onSuccess={() => router.push(`/funds/${fundId}/loans`)}
-      />
-    </ActionRow>
+    <ActionDialog
+      label="Hapus pinjaman"
+      icon={<Trash2Icon />}
+      showLabel
+      size="lg"
+      variant="destructive"
+      className="w-full sm:ml-auto sm:w-auto"
+      title={`Hapus pinjaman ${borrowerName}?`}
+      description={VISIBLE_IN_HISTORY}
+      confirmLabel="Hapus"
+      successMessage="Pinjaman dihapus."
+      onConfirm={() => deleteLoan(fundId, id)}
+      onSuccess={() => router.push(`/funds/${fundId}/loans`)}
+    />
   );
 }
 

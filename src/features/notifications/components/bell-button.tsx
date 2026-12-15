@@ -8,6 +8,7 @@
 
 import { BellIcon } from "lucide-react";
 import type { ComponentProps } from "react";
+import { NAV_ICON_BUTTON_CLASS } from "@/components/layout/nav-config";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +19,7 @@ export function BellButton({ count, className, ...props }: BellButtonProps) {
     <Button
       variant="ghost"
       size="icon"
-      className={cn("relative max-sm:size-11", className)}
+      className={cn("relative max-sm:size-11", NAV_ICON_BUTTON_CLASS, className)}
       aria-label={count > 0 ? `Notifikasi, ${count} belum dibaca` : "Notifikasi"}
       title="Notifikasi"
       {...props}

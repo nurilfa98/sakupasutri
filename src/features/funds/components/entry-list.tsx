@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { FundCategory } from "../constants";
 import type { FundEntry } from "../entries";
+import { useCategoryFilter } from "./category-breakdown";
 
 const PAGE_SIZE = 20;
 
@@ -45,13 +46,26 @@ const CATEGORY_ICONS: Record<FundCategory, LucideIcon> = {
 const KIND_ICONS = { IN: ArrowDownLeftIcon, LOAN: HandCoinsIcon, REPAYMENT: Undo2Icon };
 
 export function EntryList({ entries, large }: { entries: FundEntry[]; large?: boolean }) {
+  const { category } = useCategoryFilter();
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(PAGE_SIZE);
+  const [shownCategory, setShownCategory] = useState(category);
 
+  // Pindah kategori: mulai lagi dari halaman pertama (pencarian tetap).
+  if (shownCategory !== category) {
+    setShownCategory(category);
+    setLimit(PAGE_SIZE);
+  }
+
+  // Hanya uang keluar dengan kategori itu; data lama tanpa kategori dihitung "Lainnya",
+  // sama seperti spendingByCategory.
+  const scoped = category
+    ? entries.filter((entry) => entry.kind === "OUT" && (entry.category ?? "OTHER") === category)
+    : entries;
   const keyword = query.trim().toLowerCase();
   const found = keyword
-    ? entries.filter((entry) => `${entry.title} ${entry.detail}`.toLowerCase().includes(keyword))
-    : entries;
+    ? scoped.filter((entry) => `${entry.title} ${entry.detail}`.toLowerCase().includes(keyword))
+    : scoped;
   const visible = found.slice(0, limit);
   const groups: { label: string; entries: FundEntry[] }[] = [];
   for (const entry of visible) {
@@ -102,7 +116,7 @@ export function EntryList({ entries, large }: { entries: FundEntry[]; large?: bo
 function EntryRow({ entry, large }: { entry: FundEntry; large?: boolean }) {
   const Icon = entry.kind === "OUT" ? CATEGORY_ICONS[entry.category ?? "OTHER"] : KIND_ICONS[entry.kind];
   return (
-    <li className="relative flex items-center gap-3 px-4 py-3 has-[a[data-row]:hover]:bg-muted/60">
+    <li className="relative flex items-center gap-3 px-4 py-3 hover:bg-brand-soft">
       <span
         className={cn(
           "flex size-10 shrink-0 items-center justify-center rounded-xl",

@@ -50,7 +50,12 @@ async function FamilyContent({ id }: { id: string }) {
           lastSeenLabel: viewer.lastSeenAt && formatDateTime(viewer.lastSeenAt),
         }))}
       />
-      <Button variant="outline" nativeButton={false} render={<Link href={`/shared/${fund.id}`} />}>
+      <Button
+        variant="outline"
+        className="border-transparent bg-brand-soft text-brand-soft-foreground hover:bg-brand-soft hover:text-brand-soft-foreground dark:border-transparent dark:bg-brand-soft dark:hover:bg-brand-soft"
+        nativeButton={false}
+        render={<Link href={`/shared/${fund.id}`} />}
+      >
         <EyeIcon />
         Lihat seperti yang keluarga lihat
       </Button>

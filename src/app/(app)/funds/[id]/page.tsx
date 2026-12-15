@@ -19,12 +19,21 @@ import {
 import { EntryList } from "@/features/funds/components/entry-list";
 import { HeldCard } from "@/features/funds/components/held-card";
 import { LoanProgress } from "@/features/funds/components/loan-card";
-import { buildFundEntries, spendingByCategory } from "@/features/funds/entries";
+import { parseEntryPeriod, UNDATED_PERIOD } from "@/features/funds/constants";
+import { buildFundEntries, entryPeriodOptions, spendingByCategory } from "@/features/funds/entries";
 import { summarizeFund } from "@/features/funds/ledger";
 import { toLoanView } from "@/features/funds/loan-view";
-import { countViewers, listFunds, listLoans, listRepayments, listTransactions } from "@/features/funds/queries";
+import {
+  countViewers,
+  listEntryPeriods,
+  listFunds,
+  listLoans,
+  listRepayments,
+  listTransactions,
+} from "@/features/funds/queries";
 import { requireFundManager } from "@/features/households/access";
 import { SPOUSE_LABELS } from "@/features/households/constants";
+import { zonedDateString } from "@/lib/dates";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -32,30 +41,37 @@ export const metadata: Metadata = {
   title: "Dana titipan",
 };
 
-export default function FundPage({ params }: PageProps<"/funds/[id]">) {
+export default function FundPage({ params, searchParams }: PageProps<"/funds/[id]">) {
   return (
     <Suspense fallback={<DashboardSkeleton />}>
-      {params.then(({ id }) => (
-        <FundContent id={id} />
+      {Promise.all([params, searchParams]).then(([{ id }, query]) => (
+        <FundContent id={id} year={query.tahun} />
       ))}
     </Suspense>
   );
 }
 
-async function FundContent({ id }: { id: string }) {
+async function FundContent({ id, year }: { id: string; year: unknown }) {
   const { fund, household } = await requireFundManager(id);
-  const [summary, transactions, loans, viewerCount, funds] = await Promise.all([
+  const currentYear = zonedDateString(new Date()).slice(0, 4);
+  const period = parseEntryPeriod(year, currentYear);
+  // Catatan & kategori hanya untuk satu tahun; ganti tahun = ambil ulang dari database.
+  const [summary, transactions, loans, viewerCount, funds, available] = await Promise.all([
     summarizeFund(fund.id),
-    listTransactions(fund.id),
+    listTransactions(fund.id, period),
     listLoans(fund.id),
     countViewers(fund.id),
     listFunds(household.id),
+    listEntryPeriods(fund.id),
   ]);
-  const repayments = await listRepayments(loans.map((loan) => loan.id));
+  const repayments = await listRepayments(
+    loans.map((loan) => loan.id),
+    period,
+  );
   const running = loans.filter((loan) => loan.remaining > 0);
   const base = `/funds/${fund.id}`;
   const categories = spendingByCategory(transactions);
-  const entries = buildFundEntries({ transactions, loans, repayments }, fund.id);
+  const entries = buildFundEntries({ transactions, loans, repayments }, period, fund.id);
 
   return (
     <>
@@ -80,7 +96,7 @@ async function FundContent({ id }: { id: string }) {
             </div>
             {running.length > 0 && (
               <section className="flex flex-col gap-2">
-                <h2 className="px-1 font-bold">Pinjaman berjalan</h2>
+                <h2 className="px-1 text-lg font-bold">Pinjaman berjalan</h2>
                 {running.map((loan) => (
                   <Link
                     key={loan.id}
@@ -102,12 +118,17 @@ async function FundContent({ id }: { id: string }) {
               <MenuItem href={`${base}/history`} icon={HistoryIcon} title="Riwayat perubahan" />
               <MenuItem href={`${base}/settings`} icon={SettingsIcon} title="Atur dana ini" />
             </MenuList>
-            {categories.length > 0 && <CategoryBreakdown title="Terpakai untuk" categories={categories} />}
+            {categories.length > 0 && (
+              <CategoryBreakdown
+                title={`Terpakai untuk · ${period === UNDATED_PERIOD ? "Tanpa tanggal" : period}`}
+                categories={categories}
+              />
+            )}
           </div>
 
-          <section id={ENTRIES_ANCHOR} className="flex min-w-0 scroll-mt-20 flex-col gap-3 md:scroll-mt-28">
-            <EntriesHeading />
-            {transactions.length + loans.length === 0 ? (
+          <section id={ENTRIES_ANCHOR} className="flex min-w-0 scroll-mt-20 flex-col gap-1.5 md:scroll-mt-28">
+            <EntriesHeading periods={entryPeriodOptions(available, currentYear)} selected={period} />
+            {available.years.length === 0 && !available.hasUndated ? (
               <EmptyState
                 title="Mulai dari uang yang dititipkan"
                 description={`Catat jumlah yang Anda terima. Saat ini tercatat ${formatRupiah(0)}.`}

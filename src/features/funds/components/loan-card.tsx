@@ -1,7 +1,9 @@
 // Ringkasan satu pinjaman: peminjam, sisa, dan batang kemajuan pengembalian.
 
+import { CalendarClockIcon } from "lucide-react";
 import { Money } from "@/components/money";
 import { ToneBadge } from "@/components/tone-badge";
+import { cn } from "@/lib/utils";
 
 export type LoanView = {
   id: string;
@@ -12,6 +14,7 @@ export type LoanView = {
   remaining: number;
   dateLabel: string | null;
   dueLabel: string | null;
+  dueInDays: number | null; // negatif = sudah lewat janji
   overdue: boolean;
 };
 
@@ -49,7 +52,28 @@ export function LoanProgress({ loan }: { loan: LoanView }) {
           </span>
         )}
       </div>
-      {!paid && loan.dueLabel && <p className="text-sm text-muted-foreground">Janji dikembalikan {loan.dueLabel}</p>}
+      {!paid && loan.dueLabel && loan.dueInDays !== null && (
+        <div className="flex items-center justify-between gap-3 border-t pt-3 text-sm">
+          <span className="flex items-center gap-1.5 text-muted-foreground">
+            <CalendarClockIcon className="size-4 shrink-0" />
+            Janji kembali {loan.dueLabel}
+          </span>
+          <span className={cn("font-semibold whitespace-nowrap", dueTone(loan.dueInDays))}>
+            {dueText(loan.dueInDays)}
+          </span>
+        </div>
+      )}
     </div>
   );
+}
+
+function dueText(days: number) {
+  if (days < 0) return `Lewat ${-days} hari`;
+  return days === 0 ? "Hari ini" : `${days} hari lagi`;
+}
+
+// Abu-abu bila masih lama, kuning bila tinggal seminggu atau kurang, merah bila lewat.
+function dueTone(days: number) {
+  if (days < 0) return "text-rose-700 dark:text-rose-300";
+  return days <= 7 ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground";
 }

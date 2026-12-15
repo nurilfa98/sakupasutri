@@ -3,13 +3,13 @@
 // Tidak ada satu pun query di sini yang menyentuh tabel aset.
 
 import "server-only";
-import { and, asc, desc, eq, inArray, sql, sum } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lte, sql, sum, type AnyColumn } from "drizzle-orm";
 import { io } from "next/cache";
 import type { Fund } from "@/features/households/access";
 import type { Spouse } from "@/features/households/constants";
 import { db, type Executor } from "@/lib/db";
 import { entrustedFunds, fundLoans, fundTransactions, fundViewers, loanRepayments, users } from "@/lib/db/schema";
-import type { FundCategory, FundDirection } from "./constants";
+import { UNDATED_PERIOD, type FundCategory, type FundDirection } from "./constants";
 
 export async function listFunds(householdId: string): Promise<Fund[]> {
   await io();
@@ -51,13 +51,49 @@ const transactionColumns = {
   proofType: fundTransactions.proofType,
 };
 
+// Kondisi tanggal untuk satu periode: satu tahun ("2026") atau data tanpa tanggal.
+// Tanggal berupa teks "YYYY-MM-DD", jadi bisa dibandingkan langsung.
+function inPeriod(column: AnyColumn, period: string | undefined) {
+  if (!period) return undefined;
+  if (period === UNDATED_PERIOD) return isNull(column);
+  return and(gte(column, `${period}-01-01`), lte(column, `${period}-12-31`));
+}
+
+// Tahun-tahun yang punya catatan (terbaru dulu) dan apakah ada data tanpa tanggal,
+// untuk pilihan tahun di daftar Catatan.
+export async function listEntryPeriods(fundId: string): Promise<{ years: string[]; hasUndated: boolean }> {
+  await io();
+  const year = (column: AnyColumn) => sql<string | null>`to_char(${column}, 'YYYY')`;
+  const [transactions, loans, repayments] = await Promise.all([
+    db
+      .selectDistinct({ year: year(fundTransactions.transactionDate) })
+      .from(fundTransactions)
+      .where(eq(fundTransactions.entrustedFundId, fundId)),
+    db
+      .selectDistinct({ year: year(fundLoans.loanDate) })
+      .from(fundLoans)
+      .where(eq(fundLoans.entrustedFundId, fundId)),
+    db
+      .selectDistinct({ year: year(loanRepayments.repaymentDate) })
+      .from(loanRepayments)
+      .innerJoin(fundLoans, eq(fundLoans.id, loanRepayments.fundLoanId))
+      .where(eq(fundLoans.entrustedFundId, fundId)),
+  ]);
+  const found = new Set([...transactions, ...loans, ...repayments].map((row) => row.year));
+  return {
+    years: [...found].filter((value) => value !== null).sort((a, b) => b.localeCompare(a)),
+    hasUndated: found.has(null),
+  };
+}
+
 // Terbaru dulu. Data lama tanpa tanggal paling bawah, menurut urutan aslinya.
-export async function listTransactions(fundId: string): Promise<FundTransaction[]> {
+// `period` (tahun atau UNDATED_PERIOD) membatasi hasilnya; tanpa itu semua tahun.
+export async function listTransactions(fundId: string, period?: string): Promise<FundTransaction[]> {
   await io();
   const rows = await db
     .select(transactionColumns)
     .from(fundTransactions)
-    .where(eq(fundTransactions.entrustedFundId, fundId))
+    .where(and(eq(fundTransactions.entrustedFundId, fundId), inPeriod(fundTransactions.transactionDate, period)))
     .orderBy(
       sql`${fundTransactions.transactionDate} desc nulls last`,
       asc(fundTransactions.sortOrder),
@@ -131,7 +167,7 @@ export async function getLoan(fundId: string, loanId: string, executor: Executor
   return (await listLoans(fundId, loanId, executor))[0] ?? null;
 }
 
-export async function listRepayments(loanIds: string[]): Promise<Repayment[]> {
+export async function listRepayments(loanIds: string[], period?: string): Promise<Repayment[]> {
   await io();
   if (loanIds.length === 0) return [];
   return db
@@ -144,7 +180,7 @@ export async function listRepayments(loanIds: string[]): Promise<Repayment[]> {
       proofKey: loanRepayments.proofKey,
     })
     .from(loanRepayments)
-    .where(inArray(loanRepayments.fundLoanId, loanIds))
+    .where(and(inArray(loanRepayments.fundLoanId, loanIds), inPeriod(loanRepayments.repaymentDate, period)))
     .orderBy(desc(loanRepayments.repaymentDate), desc(loanRepayments.createdAt));
 }
 

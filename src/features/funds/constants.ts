@@ -32,3 +32,17 @@ export type FundDirection = (typeof FUND_DIRECTIONS)[number];
 // bodySizeLimit Server Action (5 MB, next.config.ts).
 export const PROOF_MAX_BYTES = 4 * 1024 * 1024;
 export const PROOF_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"] as const;
+
+// Daftar Catatan diambil per tahun (?tahun=2026). Data lama tanpa tanggal punya
+// "tahun" sendiri.
+export const UNDATED_PERIOD = "tanpa-tanggal";
+
+// Nilai ?tahun= yang tidak dikenal jatuh ke tahun berjalan.
+export function parseEntryPeriod(value: unknown, currentYear: string): string {
+  return typeof value === "string" && (value === UNDATED_PERIOD || /^\d{4}$/.test(value)) ? value : currentYear;
+}
+
+// Tanggal "2026-10-24" (atau null) termasuk periode tahun ini?
+export function isInPeriod(date: string | null, period: string): boolean {
+  return period === UNDATED_PERIOD ? date === null : date !== null && date.startsWith(`${period}-`);
+}

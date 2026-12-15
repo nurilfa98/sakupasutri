@@ -4,28 +4,54 @@
 // kategori yang sama lagi melepas saringannya.
 //
 // Kartu dan daftar berada di kolom berbeda, jadi pilihannya disimpan di
-// <CategoryFilterProvider> yang membungkus keduanya.
+// <CategoryFilterProvider> yang membungkus keduanya. Provider yang sama juga
+// memegang pilihan tahun: mengganti tahun memuat ulang halaman dengan ?tahun=
+// (data diambil lagi dari database), sementara tampilan lama tetap terlihat.
 
 "use client";
 
-import { XIcon } from "lucide-react";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { CalendarIcon, ChevronDownIcon, LoaderCircleIcon, XIcon } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useContext, useState, useTransition, type ReactNode } from "react";
 import { Money } from "@/components/money";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { FUND_CATEGORY_LABELS, type FundCategory } from "../constants";
 
 export const ENTRIES_ANCHOR = "catatan";
 
-type CategoryFilter = { category: FundCategory | null; toggle: (category: FundCategory) => void; clear: () => void };
+type CategoryFilter = {
+  category: FundCategory | null;
+  toggle: (category: FundCategory) => void;
+  clear: () => void;
+  changePeriod: (period: string) => void;
+  loading: boolean; // sedang memuat tahun lain
+};
 
 const CategoryFilterContext = createContext<CategoryFilter | null>(null);
 
 export function CategoryFilterProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [loading, startTransition] = useTransition();
   const [category, setCategory] = useState<FundCategory | null>(null);
   const value: CategoryFilter = {
     category,
     toggle: (next) => setCategory((current) => (current === next ? null : next)),
     clear: () => setCategory(null),
+    changePeriod: (period) => {
+      // Kategori tahun lama belum tentu ada di tahun baru.
+      setCategory(null);
+      startTransition(() => router.replace(`${pathname}?tahun=${period}`, { scroll: false }));
+    },
+    loading,
   };
   return <CategoryFilterContext.Provider value={value}>{children}</CategoryFilterContext.Provider>;
 }
@@ -36,22 +62,59 @@ export function useCategoryFilter(): CategoryFilter {
   return value;
 }
 
-// Judul daftar Catatan; saat tersaring muncul label kategori dengan tombol lepas.
-export function EntriesHeading() {
-  const { category, clear } = useCategoryFilter();
+// Judul daftar Catatan dengan pilihan tahun di kanan; saat tersaring muncul label
+// kategori dengan tombol lepas.
+export function EntriesHeading({
+  periods,
+  selected,
+}: {
+  periods: { value: string; label: string }[];
+  selected: string;
+}) {
+  const { category, clear, changePeriod, loading } = useCategoryFilter();
+  const selectedLabel = periods.find((period) => period.value === selected)?.label ?? selected;
   return (
     <div className="flex min-h-9 items-center justify-between gap-3 px-1">
-      <h2 className="font-bold">Catatan</h2>
-      {category && (
-        <button
-          type="button"
-          onClick={clear}
-          className="flex min-h-9 items-center gap-1.5 rounded-full bg-brand-soft px-3 text-sm font-semibold text-brand-soft-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {FUND_CATEGORY_LABELS[category]}
-          <XIcon className="size-4" aria-label="Lepas saringan" />
-        </button>
-      )}
+      <h2 className="text-lg font-bold">Catatan</h2>
+      <div className="flex items-center gap-2">
+        {category && (
+          <button
+            type="button"
+            onClick={clear}
+            className="flex min-h-9 items-center gap-1.5 rounded-full bg-brand-soft px-3 text-sm font-semibold text-brand-soft-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {FUND_CATEGORY_LABELS[category]}
+            <XIcon className="size-4" aria-label="Lepas saringan" />
+          </button>
+        )}
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="outline"
+                className="border-transparent bg-brand-soft text-brand-soft-foreground hover:bg-brand-soft hover:text-brand-soft-foreground aria-expanded:bg-brand-soft dark:border-transparent dark:bg-brand-soft dark:hover:bg-brand-soft"
+                aria-label="Pilih tahun catatan"
+              />
+            }
+          >
+            {loading ? <LoaderCircleIcon className="animate-spin" /> : <CalendarIcon />}
+            {selectedLabel}
+            <ChevronDownIcon />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuRadioGroup
+              value={selected}
+              onValueChange={(value) => value !== selected && changePeriod(value)}
+            >
+              {periods.map((period) => (
+                <DropdownMenuRadioItem key={period.value} value={period.value} closeOnClick>
+                  {period.label}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     </div>
   );
 }
@@ -63,7 +126,7 @@ export function CategoryBreakdown({
   title: string;
   categories: { category: FundCategory; amount: number }[];
 }) {
-  const { category: active, toggle } = useCategoryFilter();
+  const { category: active, toggle, loading } = useCategoryFilter();
 
   function select(category: FundCategory) {
     toggle(category);
@@ -74,7 +137,7 @@ export function CategoryBreakdown({
   }
 
   return (
-    <section className="flex flex-col gap-2">
+    <section className={cn("flex flex-col gap-2 transition-opacity", loading && "opacity-50")} aria-busy={loading}>
       <h2 className="px-1 font-bold">{title}</h2>
       <ul className="flex flex-col divide-y overflow-hidden rounded-2xl border bg-card">
         {categories.map(({ category, amount }) => {

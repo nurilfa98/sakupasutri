@@ -4,8 +4,8 @@
 
 import "server-only";
 import { formatDateOnly } from "@/lib/dates";
-import { formatPeriod } from "@/lib/periods";
-import { FUND_CATEGORY_LABELS, type FundCategory } from "./constants";
+import { MONTH_NAMES } from "@/lib/format";
+import { FUND_CATEGORY_LABELS, isInPeriod, UNDATED_PERIOD, type FundCategory } from "./constants";
 import type { FundTransaction, Loan, Repayment } from "./queries";
 
 export type FundEntry = {
@@ -16,13 +16,17 @@ export type FundEntry = {
   detail: string; // kategori, pihak terkait
   amount: number; // positif = uang masuk ke dana
   dateLabel: string | null; // null = data lama tanpa tanggal
-  groupLabel: string; // "Desember 2026" atau "Tanpa tanggal"
+  groupLabel: string; // "Desember" (tahunnya sudah dipilih di filter) atau "Tanpa tanggal"
   proofHref: string | null;
   editHref: string | null; // hanya untuk pengelola
 };
 
+// `data.loans` berisi semua pinjaman dana (untuk nama peminjam di cicilan); yang
+// jadi catatan hanya pinjaman pada `period`. Transaksi dan cicilan sudah
+// diambil per periode oleh queriesnya.
 export function buildFundEntries(
   data: { transactions: FundTransaction[]; loans: Loan[]; repayments: Repayment[] },
+  period: string,
   managedFundId?: string, // diisi hanya di halaman pengelola
 ): FundEntry[] {
   const base = managedFundId ? `/funds/${managedFundId}` : null;
@@ -62,19 +66,21 @@ export function buildFundEntries(
         editHref: base && `${base}/transactions/${row.id}`,
       },
     })),
-    ...data.loans.map((loan) => ({
-      date: loan.loanDate,
-      entry: {
-        id: loan.id,
-        kind: "LOAN" as const,
-        category: null,
-        title: `Dipinjam ${loan.borrowerName}`,
-        detail: `Pinjaman · ${loan.purpose}`,
-        amount: -loan.amount,
-        proofHref: loan.proofKey ? `/api/proofs/loan/${loan.id}` : null,
-        editHref: base && `${base}/loans/${loan.id}`,
-      },
-    })),
+    ...data.loans
+      .filter((loan) => isInPeriod(loan.loanDate, period))
+      .map((loan) => ({
+        date: loan.loanDate,
+        entry: {
+          id: loan.id,
+          kind: "LOAN" as const,
+          category: null,
+          title: `Dipinjam ${loan.borrowerName}`,
+          detail: `Pinjaman · ${loan.purpose}`,
+          amount: -loan.amount,
+          proofHref: loan.proofKey ? `/api/proofs/loan/${loan.id}` : null,
+          editHref: base && `${base}/loans/${loan.id}`,
+        },
+      })),
   ];
 
   // Terbaru dulu; yang tanpa tanggal di akhir dengan urutan aslinya (sort stabil).
@@ -83,8 +89,19 @@ export function buildFundEntries(
     .map(({ date, entry }) => ({
       ...entry,
       dateLabel: date && formatDateOnly(date),
-      groupLabel: date ? formatPeriod(date) : "Tanpa tanggal",
+      groupLabel: date ? MONTH_NAMES[Number(date.slice(5, 7)) - 1] : "Tanpa tanggal",
     }));
+}
+
+// Pilihan tahun di judul Catatan: tahun berjalan selalu ada (walau belum ada
+// catatan), lalu tahun-tahun lain terbaru dulu, "Tanpa tanggal" paling akhir.
+export function entryPeriodOptions(
+  available: { years: string[]; hasUndated: boolean },
+  currentYear: string,
+): { value: string; label: string }[] {
+  const years = [...new Set([currentYear, ...available.years])].sort((a, b) => b.localeCompare(a));
+  const options = years.map((year) => ({ value: year, label: year }));
+  return available.hasUndated ? [...options, { value: UNDATED_PERIOD, label: "Tanpa tanggal" }] : options;
 }
 
 // Total uang keluar per kategori, terbesar dulu.

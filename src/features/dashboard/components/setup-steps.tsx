@@ -57,8 +57,8 @@ export function SetupSteps({
             {step.done ? <CheckIcon className="size-5" aria-label="Selesai" /> : index + 1}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-bold">{step.title}</p>
-            <p className="text-sm text-muted-foreground">{step.description}</p>
+            <p className="text-sm font-bold">{step.title}</p>
+            <p className="text-xs text-muted-foreground">{step.description}</p>
           </div>
           {!step.done && (
             <Button variant="outline" nativeButton={false} render={<Link href={step.href} />}>

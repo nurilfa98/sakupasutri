@@ -36,11 +36,11 @@ export function SessionList({ sessions, hasPassword }: { sessions: SessionRow[];
               <div className="flex min-w-0 items-start gap-3">
                 <Icon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
                 <div className="min-w-0">
-                  <p className="flex flex-wrap items-center gap-2 font-medium">
+                  <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                     {session.deviceLabel}
                     {session.current && <ToneBadge tone="success">Perangkat ini</ToneBadge>}
                   </p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {session.location ?? "Lokasi tidak diketahui"} · Login {session.createdAtLabel}
                   </p>
                 </div>

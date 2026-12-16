@@ -57,10 +57,10 @@ async function AssetContent({ id }: { id: string }) {
             <ul className="divide-y">
               {history.map(({ period, amount }, index) => (
                 <li key={period} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                  <span className="text-muted-foreground">{formatPeriod(period)}</span>
+                  <span className="text-sm text-muted-foreground">{formatPeriod(period)}</span>
                   <span className="flex flex-col items-end">
-                    <Money value={amount} className="font-bold" />
-                    {history[index + 1] && <Delta value={amount - history[index + 1].amount} />}
+                    <Money value={amount} className="text-sm font-bold" />
+                    {history[index + 1] && <Delta value={amount - history[index + 1].amount} className="text-xs" />}
                   </span>
                 </li>
               ))}

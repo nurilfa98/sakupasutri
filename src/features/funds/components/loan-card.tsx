@@ -25,8 +25,8 @@ export function LoanProgress({ loan }: { loan: LoanView }) {
     <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-bold break-words">{loan.borrowerName}</p>
-          <p className="text-sm text-muted-foreground">{[loan.purpose, loan.dateLabel].filter(Boolean).join(" · ")}</p>
+          <p className="text-sm font-bold break-words">{loan.borrowerName}</p>
+          <p className="text-xs text-muted-foreground">{[loan.purpose, loan.dateLabel].filter(Boolean).join(" · ")}</p>
         </div>
         <ToneBadge tone={paid ? "success" : loan.overdue ? "danger" : "warning"}>
           {paid ? "Lunas" : loan.overdue ? "Lewat janji" : "Berjalan"}
@@ -42,18 +42,18 @@ export function LoanProgress({ loan }: { loan: LoanView }) {
       >
         <div className="h-full rounded-full bg-brand" style={{ width: `${percent}%` }} />
       </div>
-      <div className="flex flex-wrap justify-between gap-x-3 text-sm">
+      <div className="flex flex-wrap justify-between gap-x-3 text-xs">
         <span className="text-muted-foreground">
           Kembali <Money value={loan.repaid} /> dari <Money value={loan.amount} />
         </span>
         {!paid && (
-          <span className="font-bold">
+          <span className="text-sm font-bold">
             Sisa <Money value={loan.remaining} />
           </span>
         )}
       </div>
       {!paid && loan.dueLabel && loan.dueInDays !== null && (
-        <div className="flex items-center justify-between gap-3 border-t pt-3 text-sm">
+        <div className="flex items-center justify-between gap-3 border-t pt-3 text-xs">
           <span className="flex items-center gap-1.5 text-muted-foreground">
             <CalendarClockIcon className="size-4 shrink-0" />
             Janji kembali {loan.dueLabel}

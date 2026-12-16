@@ -61,9 +61,9 @@ async function FundsContent() {
               href={`/funds/${fund.id}`}
               className="block rounded-2xl bg-trust-soft p-5 text-trust-soft-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span className="block font-bold">{fund.name}</span>
-              <span className="block text-sm">Dipegang {SPOUSE_LABELS[fund.holder].toLowerCase()}</span>
-              <Money value={summaries.get(fund.id)!.held} className="text-lg font-extrabold" />
+              <span className="block text-sm font-bold">{fund.name}</span>
+              <span className="block text-xs">Dipegang {SPOUSE_LABELS[fund.holder].toLowerCase()}</span>
+              <Money value={summaries.get(fund.id)!.held} className="text-base font-extrabold" />
             </Link>
           </li>
         ))}

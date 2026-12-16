@@ -52,10 +52,10 @@ async function HouseholdContent() {
               return (
                 <li key={member.userId} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                   <div className="min-w-0">
-                    <p className="truncate font-semibold">
+                    <p className="truncate text-sm font-semibold">
                       {member.fullName} {isSelf && <span className="font-normal text-muted-foreground">(Anda)</span>}
                     </p>
-                    <p className="truncate text-sm text-muted-foreground">
+                    <p className="truncate text-xs text-muted-foreground">
                       {SPOUSE_LABELS[member.spouse]} · {MEMBER_ROLE_LABELS[member.memberRole]} · {member.email}
                     </p>
                   </div>

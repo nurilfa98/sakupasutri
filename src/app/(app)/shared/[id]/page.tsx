@@ -79,7 +79,7 @@ async function SharedFundContent({ id, year }: { id: string; year: unknown }) {
             <HeldCard title="Sisa dana" summary={summary} receivedLabel="Dari" compact />
             {running.length > 0 && (
               <section className="flex flex-col gap-2">
-                <h2 className="px-1 text-lg font-bold">Pinjaman berjalan</h2>
+                <h2 className="px-1 font-bold">Pinjaman berjalan</h2>
                 {running.map((loan) => (
                   <div key={loan.id} className="rounded-2xl border bg-card p-4">
                     <LoanProgress loan={toLoanView(loan)} />

@@ -20,5 +20,8 @@ export function formatPeriod(period: string) {
   return `${MONTH_NAMES[Number(period.slice(5, 7)) - 1]} ${period.slice(0, 4)}`;
 }
 
+// "2026-12-01" → "Desember" (tanpa tahun; untuk tampilan yang sudah dibatasi per tahun)
+export const monthName = (period: string) => MONTH_NAMES[Number(period.slice(5, 7)) - 1];
+
 // "2026-12-01" → "Des"
 export const shortMonth = (period: string) => MONTH_NAMES[Number(period.slice(5, 7)) - 1].slice(0, 3);

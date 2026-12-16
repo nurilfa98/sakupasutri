@@ -37,8 +37,6 @@ export const metadata: Metadata = {
   title: "Beranda",
 };
 
-const TREND_MONTHS = 12;
-
 export default function HomePage() {
   return (
     <Suspense fallback={<DashboardSkeleton />}>
@@ -92,6 +90,11 @@ async function HouseholdHome({ household }: { household: Household }) {
   const summaries = await summarizeFunds(funds.map((fund) => fund.id));
   const latest = periods.at(-1);
   const previous = periods.at(-2);
+  // Grafik Perkembangan: bulan-bulan pada tahun catatan terakhir (tahun berjalan). Di awal
+  // tahun baru, bulan sebelumnya ikut diambil supaya garisnya punya dua titik.
+  const trendYear = latest?.period.slice(0, 4);
+  const inYear = periods.filter(({ period }) => period.startsWith(trendYear ?? ""));
+  const trendPeriods = inYear.length < 2 ? periods.slice(-2) : inYear;
 
   const thisMonth = zonedDateString(new Date()).slice(0, 7);
   const recordedIds = new Set(latest?.accounts.map((account) => account.accountId));
@@ -145,10 +148,10 @@ async function HouseholdHome({ household }: { household: Household }) {
               <Card>
                 <CardHeader>
                   <CardTitle>Perkembangan</CardTitle>
-                  <CardDescription>Kekayaan bersih berdua per bulan</CardDescription>
+                  <CardDescription>Kekayaan bersih berdua per bulan{trendYear && `, ${trendYear}`}</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <TrendChart points={periods.slice(-TREND_MONTHS).map(({ period, net }) => ({ period, net }))} />
+                  <TrendChart points={trendPeriods.map(({ period, net }) => ({ period, net }))} />
                   <Link
                     href="/assets"
                     className="mt-3 inline-block text-sm font-semibold text-brand-soft-foreground hover:underline"

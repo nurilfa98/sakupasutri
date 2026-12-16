@@ -16,8 +16,8 @@ export function PendingInvitations({
       {invitations.map((invitation) => (
         <li key={invitation.id} className="flex items-center justify-between gap-3 p-4">
           <div className="min-w-0">
-            <p className="truncate font-semibold">{invitation.inviteeName}</p>
-            <p className="text-sm text-muted-foreground">Belum diterima, berlaku sampai {invitation.expiresLabel}</p>
+            <p className="truncate text-sm font-semibold">{invitation.inviteeName}</p>
+            <p className="text-xs text-muted-foreground">Belum diterima, berlaku sampai {invitation.expiresLabel}</p>
           </div>
           <ActionDialog
             label="Batalkan"

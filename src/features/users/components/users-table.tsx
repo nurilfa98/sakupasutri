@@ -76,11 +76,11 @@ export function UsersTable({ users, filters }: { users: UserRow[]; filters: User
       renderCard={(user) => (
         <div className="relative flex items-start justify-between gap-2 rounded-2xl border bg-card p-4 hover:bg-brand-soft">
           <div className="flex min-w-0 flex-col">
-            <Link href={`/users/${user.id}`} className="truncate font-medium after:absolute after:inset-0">
+            <Link href={`/users/${user.id}`} className="truncate text-sm font-medium after:absolute after:inset-0">
               {user.fullName}
             </Link>
-            <span className="truncate text-sm text-muted-foreground">{user.email}</span>
-            <span className="text-sm text-muted-foreground">Daftar {user.createdAtLabel}</span>
+            <span className="truncate text-xs text-muted-foreground">{user.email}</span>
+            <span className="text-xs text-muted-foreground">Daftar {user.createdAtLabel}</span>
           </div>
           <StatusBadge status={user.status} />
         </div>

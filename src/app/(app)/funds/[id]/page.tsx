@@ -96,7 +96,7 @@ async function FundContent({ id, year }: { id: string; year: unknown }) {
             </div>
             {running.length > 0 && (
               <section className="flex flex-col gap-2">
-                <h2 className="px-1 text-lg font-bold">Pinjaman berjalan</h2>
+                <h2 className="px-1 font-bold">Pinjaman berjalan</h2>
                 {running.map((loan) => (
                   <Link
                     key={loan.id}

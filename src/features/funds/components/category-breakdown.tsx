@@ -10,18 +10,11 @@
 
 "use client";
 
-import { CalendarIcon, ChevronDownIcon, LoaderCircleIcon, XIcon } from "lucide-react";
+import { XIcon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useState, useTransition, type ReactNode } from "react";
 import { Money } from "@/components/money";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { YearMenu } from "@/components/year-menu";
 import { cn } from "@/lib/utils";
 import { FUND_CATEGORY_LABELS, type FundCategory } from "../constants";
 
@@ -72,10 +65,9 @@ export function EntriesHeading({
   selected: string;
 }) {
   const { category, clear, changePeriod, loading } = useCategoryFilter();
-  const selectedLabel = periods.find((period) => period.value === selected)?.label ?? selected;
   return (
     <div className="flex min-h-9 items-center justify-between gap-3 px-1">
-      <h2 className="text-lg font-bold">Catatan</h2>
+      <h2 className="font-bold">Catatan</h2>
       <div className="flex items-center gap-2">
         {category && (
           <button
@@ -87,33 +79,13 @@ export function EntriesHeading({
             <XIcon className="size-4" aria-label="Lepas saringan" />
           </button>
         )}
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="outline"
-                className="border-transparent bg-brand-soft text-brand-soft-foreground hover:bg-brand-soft hover:text-brand-soft-foreground aria-expanded:bg-brand-soft dark:border-transparent dark:bg-brand-soft dark:hover:bg-brand-soft"
-                aria-label="Pilih tahun catatan"
-              />
-            }
-          >
-            {loading ? <LoaderCircleIcon className="animate-spin" /> : <CalendarIcon />}
-            {selectedLabel}
-            <ChevronDownIcon />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuRadioGroup
-              value={selected}
-              onValueChange={(value) => value !== selected && changePeriod(value)}
-            >
-              {periods.map((period) => (
-                <DropdownMenuRadioItem key={period.value} value={period.value} closeOnClick>
-                  {period.label}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <YearMenu
+          value={selected}
+          options={periods}
+          onChange={changePeriod}
+          label="Pilih tahun catatan"
+          loading={loading}
+        />
       </div>
     </div>
   );
@@ -154,8 +126,8 @@ export function CategoryBreakdown({
                 )}
               >
                 <span className="flex w-full flex-wrap justify-between gap-x-3">
-                  <span className={cn(isActive && "font-semibold")}>{FUND_CATEGORY_LABELS[category]}</span>
-                  <Money value={amount} className="font-bold" />
+                  <span className={cn("text-sm", isActive && "font-semibold")}>{FUND_CATEGORY_LABELS[category]}</span>
+                  <Money value={amount} className="text-sm font-bold" />
                 </span>
                 <span className="h-2.5 w-full rounded-r-sm bg-muted" aria-hidden>
                   <span

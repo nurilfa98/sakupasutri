@@ -38,7 +38,7 @@ export function NetWorthCard({ latest, previous }: { latest: PeriodSummary; prev
           </div>
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <Part label="Milik berdua" value={latest.net} swatch="bg-hero-foreground" />
-            <Part label="Titipan, bukan milik kita" value={latest.entrusted} swatch="bg-trust" trust />
+            <Part label="Dana titipan" value={latest.entrusted} swatch="bg-trust" trust />
           </dl>
         </div>
       )}

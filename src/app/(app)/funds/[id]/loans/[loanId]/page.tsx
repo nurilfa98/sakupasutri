@@ -86,8 +86,8 @@ async function LoanContent({ id, loanId }: { id: string; loanId: string }) {
               {repayments.map((repayment) => (
                 <li key={repayment.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                   <div className="min-w-0 flex-1">
-                    <Money value={repayment.amount} className="font-bold" />
-                    <p className="text-sm text-muted-foreground">
+                    <Money value={repayment.amount} className="text-sm font-bold" />
+                    <p className="text-xs text-muted-foreground">
                       {[formatDateOnly(repayment.repaymentDate), repayment.note].filter(Boolean).join(" · ")}
                     </p>
                   </div>

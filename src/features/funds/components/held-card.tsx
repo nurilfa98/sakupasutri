@@ -42,7 +42,7 @@ export function HeldCard({
         {parts.map((part) => (
           <div key={part.label} className="flex justify-between gap-2 sm:flex-col sm:justify-start sm:gap-0">
             <dt className="text-sm">{part.label}</dt>
-            <dd className="font-bold">
+            <dd className="text-sm font-bold">
               <Money value={part.value} />
             </dd>
           </div>

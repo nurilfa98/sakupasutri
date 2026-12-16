@@ -6,6 +6,12 @@
 // Tombol tengah suami/istri membuka pencatatan saldo bulanan, yaitu hal yang
 // paling sering dilakukan.
 //
+// Bar ini `sticky bottom-0` di dasar tata letak (bukan `fixed`): lebarnya selalu
+// sama dengan halaman dan ia menempel di dasar layar selama halaman digulir.
+// Dengan `fixed`, di HP bar bisa ikut melebar atau bergeser saat isi halaman
+// berubah (misal tombol "sembunyikan nominal" mengubah lebar tabel). Lima kolom
+// sama lebar (grid) menjaga kelima menu tetap muat.
+//
 // Target sentuh setiap menu minimal 52px. env(safe-area-inset-bottom) menjaga
 // agar bar tidak tertutup garis gestur iPhone.
 
@@ -18,7 +24,7 @@ import { cn } from "@/lib/utils";
 import { isActivePath, NAV_ITEMS, RECORD_HREF, type NavItem, type NavKind } from "./nav-config";
 
 const itemClass =
-  "flex min-h-13 flex-1 flex-col items-center justify-end gap-1 rounded-lg text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "flex min-h-13 min-w-0 flex-col items-center justify-end gap-1 rounded-lg text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export function BottomNav({ kind }: { kind: NavKind }) {
   const pathname = usePathname();
@@ -29,7 +35,7 @@ export function BottomNav({ kind }: { kind: NavKind }) {
   return (
     <nav
       aria-label="Menu utama"
-      className="fixed inset-x-0 bottom-0 z-30 flex items-end border-t bg-card px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
+      className="sticky bottom-0 z-30 grid grid-cols-5 items-end border-t bg-card px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
     >
       {kind === "member" ? (
         <>

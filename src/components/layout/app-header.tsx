@@ -20,8 +20,8 @@ type Slots = { badge: ReactNode; nav: ReactNode; actions: ReactNode; bell: React
 export function AppHeader({ badge, nav, actions, bell, userMenu }: Slots) {
   return (
     <header className="sticky top-0 z-20 max-md:border-b max-md:bg-background/95 max-md:backdrop-blur md:bg-hero md:py-4">
-      {/* Sengaja lebih lebar dari isi halaman (max-w-6xl = 72rem): 2 cm di kiri dan 2 cm di kanan. */}
-      <div className="mx-auto w-full max-w-[calc(72rem+4cm)] md:px-4">
+      {/* Sengaja lebih lebar dari isi halaman (max-w-6xl = 72rem): 3 cm di kiri dan 3 cm di kanan. */}
+      <div className="mx-auto w-full max-w-[calc(72rem+6cm)] md:px-4">
         <div className="flex h-15 items-center gap-4 px-4 md:grid md:grid-cols-[1fr_auto_1fr] md:rounded-xl md:bg-card md:shadow-sm">
           <div className="flex items-center gap-3">
             <Link

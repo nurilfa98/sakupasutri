@@ -29,6 +29,7 @@ export type PeriodSummary = {
   accounts: AccountBalance[];
   assets: number; // total aset, termasuk uang titipan yang tercampur di dalamnya
   entrusted: number; // bagian yang bukan milik sendiri
+  entrustedBy: Record<Spouse, number>; // titipan yang dipegang suami / istri
   net: number; // kekayaan bersih
   byOwnership: Record<Ownership, number>; // sudah dikurangi titipan yang dipegang orangnya
 };
@@ -86,7 +87,8 @@ export async function listPeriodSummaries(householdId: string): Promise<PeriodSu
     };
     const assets = accounts.reduce((total, { amount }) => total + amount, 0);
     const entrusted = entrustedOf("HUSBAND") + entrustedOf("WIFE");
-    return { period, accounts, assets, entrusted, net: assets - entrusted, byOwnership };
+    const entrustedBy = { HUSBAND: entrustedOf("HUSBAND"), WIFE: entrustedOf("WIFE") };
+    return { period, accounts, assets, entrusted, entrustedBy, net: assets - entrusted, byOwnership };
   });
 }
 

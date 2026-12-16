@@ -89,7 +89,7 @@ export async function AdminHome() {
         </div>
 
         <section className="flex min-w-0 flex-col gap-2">
-          <h2 className="px-1 text-sm font-bold text-muted-foreground">Pendaftar terbaru</h2>
+          <h2 className="px-1 font-bold">Pendaftar terbaru</h2>
           {users.latest.length > 0 ? (
             <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
               {users.latest.map((user) => (
@@ -99,8 +99,8 @@ export async function AdminHome() {
                     className="flex min-h-16 items-center justify-between gap-3 px-4 py-3 outline-none hover:bg-brand-soft focus-visible:bg-brand-soft"
                   >
                     <span className="flex min-w-0 flex-col">
-                      <span className="truncate font-semibold">{user.fullName}</span>
-                      <span className="truncate text-sm text-muted-foreground">
+                      <span className="truncate text-sm font-semibold">{user.fullName}</span>
+                      <span className="truncate text-xs text-muted-foreground">
                         Daftar {formatShortDate(user.createdAt)}
                       </span>
                     </span>

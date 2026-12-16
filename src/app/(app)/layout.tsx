@@ -36,8 +36,10 @@ import { verifySession } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/permissions";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
+  // overflow-x-clip: isi yang terlalu lebar tidak boleh melebarkan halaman (di HP itu
+  // membuat bar menu bawah ikut melebar dan sebagian menunya keluar layar).
   return (
-    <div className="flex min-h-svh flex-col">
+    <div className="flex min-h-svh flex-col overflow-x-clip">
       <AppHeader
         badge={
           <Suspense>
@@ -65,8 +67,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           </Suspense>
         }
       />
-      {/* pb-28 di HP: ruang agar konten terakhir tidak tertutup bar menu bawah. */}
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pt-5 pb-28 md:pt-8 md:pb-12">
+      {/* Bar menu bawah (HP) berada di bawah <main> dan menempel di dasar layar, jadi
+          tidak perlu ruang cadangan di bawah konten. */}
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pt-5 pb-8 md:pt-8 md:pb-12">
         <Suspense>
           <PlanBanner />
         </Suspense>

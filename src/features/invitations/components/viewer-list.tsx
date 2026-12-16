@@ -20,9 +20,9 @@ export function ViewerList({ fundId, viewers }: { fundId: string; viewers: Viewe
       {viewers.map((viewer) => (
         <li key={viewer.id} className="flex items-center justify-between gap-3 p-4">
           <div className="min-w-0">
-            <p className="truncate font-semibold">{viewer.fullName}</p>
-            <p className="truncate text-sm text-muted-foreground">{viewer.email}</p>
-            <p className="text-sm text-muted-foreground">
+            <p className="truncate text-sm font-semibold">{viewer.fullName}</p>
+            <p className="truncate text-xs text-muted-foreground">{viewer.email}</p>
+            <p className="text-xs text-muted-foreground">
               {viewer.lastSeenLabel ? `Terakhir melihat ${viewer.lastSeenLabel}` : "Belum pernah melihat"}
             </p>
           </div>

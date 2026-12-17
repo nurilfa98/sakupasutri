@@ -35,7 +35,7 @@ export function AssetSummary({
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div className="flex flex-col">
           <h2 className="text-sm font-semibold text-muted-foreground">Total aset</h2>
-          <Money value={total} className="text-3xl font-extrabold tracking-tight" />
+          <Money value={total} className="text-2xl font-extrabold tracking-tight" />
           {entrusted > 0 && <p className="text-xs text-muted-foreground">Termasuk dana titipan</p>}
         </div>
         {change !== undefined && (

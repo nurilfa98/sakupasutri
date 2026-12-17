@@ -15,7 +15,7 @@ export function NetWorthCard({ latest, previous }: { latest: PeriodSummary; prev
         <h2 className="text-sm text-hero-muted">Kekayaan bersih berdua</h2>
         <Money
           value={latest.net}
-          className="text-[clamp(1.75rem,8.5vw,2.75rem)] leading-tight font-extrabold tracking-tight"
+          className="text-[clamp(1.5rem,7vw,2.25rem)] leading-tight font-extrabold tracking-tight"
         />
         {change !== null && previous && (
           <p className="text-sm">

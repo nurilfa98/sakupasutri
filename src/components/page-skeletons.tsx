@@ -46,10 +46,10 @@ export function FormSkeleton({ fields = 3 }: { fields?: number }) {
       {range(fields).map((field) => (
         <div key={field} className="flex flex-col gap-2">
           <Skeleton className="h-4 w-28" />
-          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-10 w-full" />
         </div>
       ))}
-      <Skeleton className="h-11 w-full sm:w-36" />
+      <Skeleton className="h-10 w-full sm:w-36" />
     </Loading>
   );
 }
@@ -57,7 +57,7 @@ export function FormSkeleton({ fields = 3 }: { fields?: number }) {
 export function TableSkeleton({ rows = 8 }: { rows?: number }) {
   return (
     <Loading className="flex flex-col gap-3">
-      <Skeleton className="h-11 w-full sm:max-w-xs" />
+      <Skeleton className="h-10 w-full sm:max-w-xs" />
       <div className="divide-y overflow-hidden rounded-lg border bg-card">
         {range(rows).map((row) => (
           <div key={row} className="flex h-13 items-center gap-6 px-4">

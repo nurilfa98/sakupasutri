@@ -244,7 +244,7 @@ HP                                   Desktop
 - **Warna kuning (`trust`) khusus untuk uang titipan**, hijau toska (`brand`)
   untuk milik sendiri. Jangan dipakai untuk arti lain. Naik/turun memakai
   `gain` / `loss` dan selalu disertai tanda + atau −.
-- Mobile-first: isian dan tombol seragam setinggi 40px (`h-10`); teks isian tetap 16px di HP supaya iOS tidak memperbesar halaman saat fokus. Hormati `safe-area-inset`, form
+- Mobile-first: isian dan tombol seragam setinggi 40px (`h-10`); teks isian 14px (`text-sm`) di HP maupun desktop (iOS yang memperbesar halaman saat fokus sengaja diabaikan). Hormati `safe-area-inset`, form
   nyaman diisi dengan satu tangan, kolom tabel lebar harus bisa di-scroll.
 - Validasi form tampil sebagai teks merah di bawah isian (label dan border ikut merah),
   bukan balon bawaan browser atau toast, dan hilang begitu isiannya diubah

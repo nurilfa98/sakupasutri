@@ -27,10 +27,7 @@ export function HeldCard({
     >
       <div>
         <h2 className="text-sm font-semibold">{title}</h2>
-        <Money
-          value={summary.held}
-          className="text-[clamp(1.5rem,7vw,2.25rem)] leading-tight font-extrabold tracking-tight"
-        />
+        <Money value={summary.held} className="text-2xl leading-tight font-extrabold tracking-tight md:text-3xl" />
       </div>
       <dl
         className={cn(
@@ -42,7 +39,7 @@ export function HeldCard({
         {parts.map((part) => (
           <div key={part.label} className="flex justify-between gap-2 sm:flex-col sm:justify-start sm:gap-0">
             <dt className="text-sm">{part.label}</dt>
-            <dd className="text-sm font-bold">
+            <dd className="text-base font-bold">
               <Money value={part.value} />
             </dd>
           </div>

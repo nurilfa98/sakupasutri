@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Money } from "@/components/money";
 import { Button } from "@/components/ui/button";
 import { DashboardSkeleton } from "@/components/page-skeletons";
+import { Separator } from "@/components/ui/separator";
 import { summarizeFunds } from "@/features/funds/ledger";
 import { countViewersByFund, listFunds } from "@/features/funds/queries";
 import { requireHousehold } from "@/features/households/access";
@@ -37,7 +38,7 @@ async function FundsContent() {
 
   if (funds.length === 0) {
     return (
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-3">
         <PageHeader title="Dana titipan" description={DESCRIPTION} />
         <EmptyState
           title="Memegang uang milik keluarga?"
@@ -57,19 +58,21 @@ async function FundsContent() {
   const ids = funds.map((fund) => fund.id);
   const [summaries, viewers] = await Promise.all([summarizeFunds(ids), countViewersByFund(ids)]);
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-3">
       <PageHeader
         title="Dana titipan"
         description={DESCRIPTION}
         action={
           canCreate && (
-            <Button nativeButton={false} render={<Link href="/funds/new" />}>
+            // HP memakai kartu "Tambah dana titipan" di akhir daftar; tombol ini untuk desktop.
+            <Button className="hidden md:inline-flex" nativeButton={false} render={<Link href="/funds/new" />}>
               <PlusIcon />
               Tambah
             </Button>
           )
         }
       />
+      <Separator />
       <ul className="grid gap-3 sm:grid-cols-3">
         {funds.map((fund) => {
           const summary = summaries.get(fund.id)!;
@@ -108,6 +111,17 @@ async function FundsContent() {
             </li>
           );
         })}
+        {canCreate && (
+          <li className="md:hidden">
+            <Link
+              href="/funds/new"
+              className="flex h-full min-h-24 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-trust-soft-foreground/30 p-5 text-sm font-semibold text-trust-soft-foreground transition duration-150 outline-none hover:bg-trust-soft focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] active:brightness-95"
+            >
+              <PlusIcon className="size-5" />
+              Tambah dana titipan
+            </Link>
+          </li>
+        )}
       </ul>
     </div>
   );

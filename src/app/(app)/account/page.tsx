@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 export default function AccountPage() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-      <PageHeader title="Akun" />
+      <PageHeader title="Akun" description="Kelola profil, keamanan, dan pengaturan akun Anda." />
       <Suspense fallback={<ListSkeleton />}>
         <AccountContent />
       </Suspense>

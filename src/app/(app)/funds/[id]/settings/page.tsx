@@ -1,11 +1,8 @@
 // Halaman /funds/[id]/settings: nama, keterangan, pemegang, dan hapus dana.
 
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { ActionRow } from "@/components/action-row";
 import { PageHeader } from "@/components/layout/page-header";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { FormSkeleton, PageSkeleton } from "@/components/page-skeletons";
 import { DeleteFund } from "@/features/funds/components/delete-buttons";
@@ -49,11 +46,6 @@ async function FundSettingsContent({ id }: { id: string }) {
       </Card>
       <Card>
         <CardContent className="flex flex-col gap-6">
-          <ActionRow title="Dana titipan lain" description="Bila Anda memegang titipan dari pihak yang berbeda.">
-            <Button variant="outline" nativeButton={false} render={<Link href="/funds/new" />}>
-              Buat dana lain
-            </Button>
-          </ActionRow>
           <DeleteFund fundId={fund.id} name={fund.name} />
         </CardContent>
       </Card>

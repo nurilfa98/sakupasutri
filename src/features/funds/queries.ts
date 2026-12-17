@@ -3,7 +3,7 @@
 // Tidak ada satu pun query di sini yang menyentuh tabel aset.
 
 import "server-only";
-import { and, asc, desc, eq, gte, inArray, isNull, lte, sql, sum, type AnyColumn } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lte, sql, sum, type AnyColumn } from "drizzle-orm";
 import { io } from "next/cache";
 import type { Fund } from "@/features/households/access";
 import type { Spouse } from "@/features/households/constants";
@@ -213,6 +213,18 @@ export async function findProof(
 export async function countViewers(fundId: string): Promise<number> {
   await io();
   return db.$count(fundViewers, eq(fundViewers.entrustedFundId, fundId));
+}
+
+// Jumlah keluarga yang memantau, per dana (untuk kartu di daftar titipan).
+export async function countViewersByFund(fundIds: string[]): Promise<Map<string, number>> {
+  await io();
+  if (fundIds.length === 0) return new Map();
+  const rows = await db
+    .select({ fundId: fundViewers.entrustedFundId, total: count() })
+    .from(fundViewers)
+    .where(inArray(fundViewers.entrustedFundId, fundIds))
+    .groupBy(fundViewers.entrustedFundId);
+  return new Map(rows.map((row) => [row.fundId, row.total]));
 }
 
 export async function getFundCreatorName(fundId: string): Promise<string | null> {

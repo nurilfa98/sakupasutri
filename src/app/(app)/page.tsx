@@ -54,7 +54,7 @@ async function HomeContent() {
   const watched = await listWatchedFunds(user);
   if (watched.length === 1) redirect(`/shared/${watched[0].id}`);
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-3">
       <PageHeader title={`Halo, ${user.fullName.split(" ")[0]}`} />
       {watched.length > 0 ? (
         <MenuList title="Dana titipan yang Anda pantau">
@@ -108,8 +108,8 @@ async function HouseholdHome({ household }: { household: Household }) {
       />
 
       {latest ? (
-        <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
-          <div className="flex min-w-0 flex-col gap-5">
+        <div className="grid items-start gap-3 lg:grid-cols-[3fr_2fr]">
+          <div className="flex min-w-0 flex-col gap-3">
             <NetWorthCard latest={latest} previous={previous} />
             {periodMonth(latest.period) < thisMonth ? (
               <Reminder
@@ -143,7 +143,7 @@ async function HouseholdHome({ household }: { household: Household }) {
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-col gap-5">
+          <div className="flex min-w-0 flex-col gap-3">
             {periods.length > 1 && (
               <Card>
                 <CardHeader>

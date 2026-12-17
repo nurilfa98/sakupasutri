@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function FundHistoryPage({ params }: PageProps<"/funds/[id]/history">) {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-3">
       <Suspense fallback={<PageSkeleton back />}>
         {params.then(({ id }) => (
           <FundHistoryContent id={id} />

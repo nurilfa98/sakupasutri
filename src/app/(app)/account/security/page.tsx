@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 
 export default function SecurityPage() {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-3">
       <PageHeader title="Keamanan" backHref="/account" />
       <Suspense fallback={<FormSkeleton />}>
         <SecurityContent />

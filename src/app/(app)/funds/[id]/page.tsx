@@ -73,8 +73,8 @@ async function FundContent({ id, year }: { id: string; year: unknown }) {
         backHref="/funds"
       />
       <CategoryFilterProvider>
-        <div className="grid items-start gap-5 lg:grid-cols-[2fr_3fr]">
-          <div className="flex min-w-0 flex-col gap-5">
+        <div className="grid items-start gap-3 lg:grid-cols-[2fr_3fr]">
+          <div className="flex min-w-0 flex-col gap-3">
             <HeldCard title="Sisa uang yang dipegang" summary={summary} />
             <div className="grid grid-cols-3 gap-2">
               <ActionTile

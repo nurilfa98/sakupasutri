@@ -112,7 +112,7 @@ async function AssetsContent() {
   const assetList = (
     <>
       {/* Desktop: suami di kiri; istri dan bersama bertumpuk di kanan. */}
-      <div className="gap-5 space-y-5 lg:columns-2">
+      <div className="gap-3 space-y-3 lg:columns-2">
         {OWNERSHIPS.map((ownership) => {
           const owned = active.filter((asset) => asset.ownership === ownership);
           if (owned.length === 0) return null;

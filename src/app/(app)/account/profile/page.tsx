@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function ProfilePage() {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-3">
       <PageHeader title="Profil" backHref="/account" />
       <Suspense fallback={<FormSkeleton fields={2} />}>
         <ProfileContent />

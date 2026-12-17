@@ -44,8 +44,8 @@ export async function AdminHome() {
         <Stat label="Masa aktif habis" value={households.length - active.length} note="Ruang Keluarga" />
       </dl>
 
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-5">
+      <div className="grid items-start gap-3 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-3">
           {requests.length > 0 || newErrors > 0 ? (
             <MenuList title="Perlu ditindaklanjuti">
               {requests.map(({ ownerId, ownerName, renewalRequestedAt }) => (

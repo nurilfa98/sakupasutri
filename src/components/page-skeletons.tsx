@@ -86,7 +86,7 @@ function PageHeaderSkeleton({ back }: { back?: boolean }) {
 
 export function PageSkeleton({ back, children = <ListSkeleton /> }: { back?: boolean; children?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       <PageHeaderSkeleton back={back} />
       {children}
     </div>
@@ -105,7 +105,7 @@ export function DashboardSkeleton() {
 // Dua daftar, berdampingan di desktop.
 export function TwoListsSkeleton() {
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-2">
+    <div className="grid items-start gap-3 lg:grid-cols-2">
       <ListSkeleton rows={4} />
       <ListSkeleton rows={4} />
     </div>

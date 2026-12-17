@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function NewAssetPage() {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-3">
       <PageHeader title="Tambah aset" description="Rekening, reksa dana, emas, dan lainnya." backHref="/assets" />
       <Suspense fallback={<FormSkeleton />}>
         <NewAssetContent />

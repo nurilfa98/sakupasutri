@@ -1,4 +1,4 @@
-// Halaman /account/security: ganti password dan perangkat yang sedang masuk.
+// Halaman /account/security: ganti password, perangkat yang sedang masuk, dan hapus akun.
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -11,8 +11,12 @@ import { FormSkeleton } from "@/components/page-skeletons";
 import { ChangePasswordForm } from "@/features/auth/components/change-password-form";
 import { SessionList } from "@/features/auth/components/session-list";
 import { listActiveSessions } from "@/features/auth/sessions";
+import { getHouseholdOf } from "@/features/households/access";
+import { listHouseholdMembers } from "@/features/households/queries";
+import { DeleteOwnAccount } from "@/features/users/components/delete-own-account";
 import { getOwnAccount } from "@/features/users/queries";
 import { verifySession } from "@/lib/auth/dal";
+import { can } from "@/lib/auth/permissions";
 import { getSession } from "@/lib/auth/session";
 import { formatDateTime } from "@/lib/dates";
 
@@ -35,7 +39,12 @@ async function SecurityContent() {
   const actor = await verifySession();
   const account = await getOwnAccount(actor.id);
   if (!account) redirect("/login");
-  const [sessions, { sessionId }] = await Promise.all([listActiveSessions(actor.id), getSession()]);
+  const [sessions, { sessionId }, household] = await Promise.all([
+    listActiveSessions(actor.id),
+    getSession(),
+    getHouseholdOf(actor),
+  ]);
+  const members = household ? await listHouseholdMembers(household.id) : [];
 
   return (
     <>
@@ -80,6 +89,35 @@ async function SecurityContent() {
           />
         </CardContent>
       </Card>
+
+      {/* Admin platform tidak menghapus akunnya dari sini. */}
+      {can(actor, "finance:use") && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Hapus akun</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <DeleteOwnAccount
+              email={account.email}
+              hasPassword={account.hasPassword}
+              impact={describeImpact(household)}
+              blocked={
+                household?.memberRole === "OWNER" && members.length > 1
+                  ? "Anda pemilik Ruang Keluarga dan masih ada pasangan di dalamnya. Keluarkan pasangan dulu di Akun → Ruang Keluarga, sebab menghapus akun pemilik ikut menghapus semua data keluarga."
+                  : undefined
+              }
+            />
+          </CardContent>
+        </Card>
+      )}
     </>
   );
+}
+
+function describeImpact(household: Awaited<ReturnType<typeof getHouseholdOf>>) {
+  if (!household) return "Akun Anda dan akses memantau dana titipan dihapus.";
+  if (household.memberRole === "OWNER") {
+    return "Seluruh Ruang Keluarga ikut terhapus: aset, saldo, dana titipan, pinjaman, dan fotonya. Unduh datanya dulu di Akun → Langganan & unduh data bila perlu.";
+  }
+  return `Anda keluar dari Ruang Keluarga ${household.name}. Data keluarga tetap milik pemiliknya.`;
 }

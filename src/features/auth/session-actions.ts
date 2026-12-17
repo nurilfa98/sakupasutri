@@ -22,51 +22,13 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { logAudit } from "@/lib/audit";
 import { verifySession } from "@/lib/auth/dal";
-import { verifyPassword } from "@/lib/auth/password";
 import { getSession } from "@/lib/auth/session";
 import { getClientIp } from "@/lib/request";
 import type { ActionResult } from "@/types/action-result";
-import { findUserCredentials } from "./queries";
-import { checkLoginRateLimit, recordLoginAttempt } from "./rate-limit";
+import { confirmPassword } from "./confirm-password";
 import { revokeOtherSessionsOf, revokeSessionOf } from "./sessions";
 
-type Actor = Awaited<ReturnType<typeof verifySession>>;
-
 const NOT_FOUND = { success: false, message: "Perangkat tidak ditemukan atau sudah keluar." } as const;
-
-// null = password benar. Selain itu hasil yang langsung dikembalikan ke form.
-async function confirmPassword(actor: Actor, formData: FormData): Promise<ActionResult | null> {
-  const account = await findUserCredentials(actor.id);
-  if (account && !account.passwordHash) return null;
-
-  const ip = await getClientIp();
-  const key = `sesi:${actor.id}`;
-  const limit = await checkLoginRateLimit(key, ip);
-  if (limit.limited) {
-    return {
-      success: false,
-      message: `Terlalu banyak percobaan. Coba lagi dalam ${limit.retryAfterMinutes} menit.`,
-    };
-  }
-
-  const password = formData.get("password");
-  if (typeof password !== "string" || password.length === 0 || password.length > 200) {
-    return {
-      success: false,
-      message: "Periksa kembali isian Anda.",
-      fieldErrors: { password: ["Masukkan password Anda"] },
-    };
-  }
-  if (!account || !(await verifyPassword(password, account.passwordHash))) {
-    await recordLoginAttempt(key, ip, false);
-    return {
-      success: false,
-      message: "Periksa kembali isian Anda.",
-      fieldErrors: { password: ["Password salah"] },
-    };
-  }
-  return null;
-}
 
 export async function revokeSession(sessionId: string, formData: FormData): Promise<ActionResult> {
   const actor = await verifySession();

@@ -7,7 +7,8 @@
 // entity_name, lalu masuk ke coalesce entityLabel).
 //
 // Menghapus akun ikut menghapus log milik akun itu (features/users/service.ts);
-// yang tersisa hanya catatan USER_DELETED oleh admin, dengan email disamarkan.
+// yang tersisa hanya catatan USER_DELETED oleh admin atau USER_SELF_DELETED (pelaku
+// kosong), dengan email disamarkan.
 
 import "server-only";
 import { and, asc, desc, eq, gte, inArray, lt, sql, type SQL } from "drizzle-orm";

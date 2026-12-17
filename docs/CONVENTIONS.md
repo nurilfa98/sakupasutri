@@ -162,8 +162,8 @@ export const projects = pgTable(
   (aset ditutup, akun dinonaktifkan).
 - Penghapusan di dana titipan tetap terlihat di `activity_logs`, sehingga
   keluarga tahu ada catatan yang dihapus.
-- **Satu-satunya pengecualian: hapus akun** oleh admin platform
-  (`features/users/service.ts` + `features/households/service.ts`). Semua data
+- **Satu-satunya pengecualian: hapus akun**, oleh admin platform atau pemilik akunnya
+  sendiri (Akun → Keamanan), lewat `features/users/service.ts` + `features/households/service.ts`. Semua data
   milik akun dihapus dari tabel anak ke induk dalam satu transaksi. **Tabel baru
   yang menempel ke Ruang Keluarga atau user wajib ditambahkan di sana**; bila
   lupa, hapus akun gagal karena ditolak database.

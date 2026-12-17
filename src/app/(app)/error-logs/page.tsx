@@ -78,7 +78,7 @@ async function ErrorLogsContent({ params }: { params: Record<string, string | st
   const filterQuery = hrefFor(tab).split("?")[1];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Saring status error">
         {TABS.map((item) => (
           <Link

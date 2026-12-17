@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 
 export default function LoanPage({ params }: PageProps<"/funds/[id]/loans/[loanId]">) {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-3">
       <Suspense fallback={<PageSkeleton back />}>
         {params.then((ids) => (
           <LoanContent {...ids} />

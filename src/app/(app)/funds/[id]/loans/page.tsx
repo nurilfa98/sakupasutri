@@ -24,7 +24,7 @@ type Props = PageProps<"/funds/[id]/loans">;
 
 export default function LoansPage(props: Props) {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-3">
       <Suspense fallback={<PageSkeleton back />}>
         {/* key: ganti tab menampilkan skeleton lagi. */}
         {props.searchParams.then(({ status }) => (
@@ -78,7 +78,7 @@ async function LoansContent({ params, searchParams }: Props) {
             href={tab.href}
             aria-current={tab.active ? "page" : undefined}
             className={cn(
-              "flex min-h-11 flex-1 items-center justify-center rounded-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "flex min-h-10 flex-1 items-center justify-center rounded-lg text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
               tab.active ? "bg-card text-brand-soft-foreground shadow-sm" : "text-muted-foreground",
             )}
           >

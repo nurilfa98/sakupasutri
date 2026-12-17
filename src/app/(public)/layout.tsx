@@ -7,9 +7,9 @@
 
 import Link from "next/link";
 import { LogoMark } from "@/components/layout/logo-mark";
+import { CompanyCopyright } from "@/features/auth/components/company-copyright";
 import { LoginBackdrop, LoginShowcase } from "@/features/auth/components/login-showcase";
-import { COMPANY_NAME, COPYRIGHT_YEAR, PRODUCT_NAME } from "@/lib/brand";
-import { APP_VERSION_LABEL } from "@/lib/version";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 export default function PublicLayout({ children }: LayoutProps<"/">) {
   return (
@@ -24,9 +24,7 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
               <span className="text-2xl font-extrabold tracking-tight">{PRODUCT_NAME}</span>
             </Link>
             {children}
-            <p className="text-center text-xs text-muted-foreground lg:hidden">
-              © {COPYRIGHT_YEAR} {COMPANY_NAME}. {APP_VERSION_LABEL}
-            </p>
+            <CompanyCopyright className="text-center text-xs text-muted-foreground lg:hidden" />
           </div>
         </main>
       </div>

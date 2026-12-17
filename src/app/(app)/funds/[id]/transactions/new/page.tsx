@@ -17,7 +17,7 @@ type Props = PageProps<"/funds/[id]/transactions/new">;
 
 export default function NewTransactionPage(props: Props) {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-3">
       <Suspense
         fallback={
           <PageSkeleton back>

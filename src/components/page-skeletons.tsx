@@ -46,10 +46,10 @@ export function FormSkeleton({ fields = 3 }: { fields?: number }) {
       {range(fields).map((field) => (
         <div key={field} className="flex flex-col gap-2">
           <Skeleton className="h-4 w-28" />
-          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-10 w-full" />
         </div>
       ))}
-      <Skeleton className="h-11 w-full sm:w-36" />
+      <Skeleton className="h-10 w-full sm:w-36" />
     </Loading>
   );
 }
@@ -57,7 +57,7 @@ export function FormSkeleton({ fields = 3 }: { fields?: number }) {
 export function TableSkeleton({ rows = 8 }: { rows?: number }) {
   return (
     <Loading className="flex flex-col gap-3">
-      <Skeleton className="h-11 w-full sm:max-w-xs" />
+      <Skeleton className="h-10 w-full sm:max-w-xs" />
       <div className="divide-y overflow-hidden rounded-lg border bg-card">
         {range(rows).map((row) => (
           <div key={row} className="flex h-13 items-center gap-6 px-4">
@@ -86,7 +86,7 @@ function PageHeaderSkeleton({ back }: { back?: boolean }) {
 
 export function PageSkeleton({ back, children = <ListSkeleton /> }: { back?: boolean; children?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       <PageHeaderSkeleton back={back} />
       {children}
     </div>
@@ -105,7 +105,7 @@ export function DashboardSkeleton() {
 // Dua daftar, berdampingan di desktop.
 export function TwoListsSkeleton() {
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-2">
+    <div className="grid items-start gap-3 lg:grid-cols-2">
       <ListSkeleton rows={4} />
       <ListSkeleton rows={4} />
     </div>

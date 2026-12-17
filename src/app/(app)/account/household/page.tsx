@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 
 export default function HouseholdPage() {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-3">
       <PageHeader title="Ruang Keluarga" backHref="/account" />
       <Suspense fallback={<ListSkeleton />}>
         <HouseholdContent />

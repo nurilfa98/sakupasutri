@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function TransactionPage({ params }: PageProps<"/funds/[id]/transactions/[transactionId]">) {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-3">
       <Suspense
         fallback={
           <PageSkeleton back>

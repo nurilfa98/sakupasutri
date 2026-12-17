@@ -83,7 +83,7 @@ export function BalanceForm({
               aria-selected={target === owner}
               onClick={() => setSelected(target)}
               className={cn(
-                "flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 target === owner ? "bg-card text-brand-soft-foreground shadow-sm" : "text-muted-foreground",
               )}
             >
@@ -104,10 +104,10 @@ export function BalanceForm({
                 className="grid grid-cols-[minmax(0,1fr)_9rem] items-center gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_13rem]"
               >
                 <div className="min-w-0">
-                  <label htmlFor={entry.accountId} className="block font-semibold break-words">
+                  <label htmlFor={entry.accountId} className="block text-sm font-semibold break-words">
                     {entry.name}
                   </label>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {entry.previous === null || !sheet.previousPeriod ? (
                       ASSET_KIND_LABELS[entry.kind]
                     ) : (
@@ -126,9 +126,11 @@ export function BalanceForm({
                     min={0}
                     max={1_000_000_000_000_000}
                     placeholder="0"
-                    className="text-right font-bold tabular-nums"
+                    className="text-right text-sm font-bold tabular-nums md:text-sm"
                   />
-                  {value !== null && entry.previous !== null && <Delta value={value - entry.previous} />}
+                  {value !== null && entry.previous !== null && (
+                    <Delta value={value - entry.previous} className="text-xs" />
+                  )}
                 </div>
               </li>
             );
@@ -140,20 +142,20 @@ export function BalanceForm({
             className="flex items-center justify-between gap-3 border-t bg-trust-soft p-4 text-trust-soft-foreground"
           >
             <span>
-              <span className="block font-semibold">Dana titipan</span>
-              <span className="text-sm">Terisi otomatis dari catatan Titipan</span>
+              <span className="block text-sm font-semibold">Dana titipan</span>
+              <span className="text-xs">Terisi otomatis dari catatan Titipan</span>
             </span>
-            <Money value={-entrusted} className="font-bold" />
+            <Money value={-entrusted} className="text-base font-bold" />
           </Link>
         )}
       </div>
 
       <div className="sticky bottom-24 z-10 flex items-center justify-between gap-3 rounded-2xl border bg-card p-4 shadow-lg md:bottom-4">
         <div className="min-w-0">
-          <p className="text-sm text-muted-foreground">Bersih {ownerLabel}</p>
-          <Money value={total} className="text-lg font-extrabold" />
+          <p className="text-xs text-muted-foreground">Bersih {ownerLabel}</p>
+          <Money value={total} className="text-base font-extrabold" />
         </div>
-        <Button size="lg" onClick={save} disabled={pending}>
+        <Button onClick={save} disabled={pending}>
           {pending && <LoaderCircleIcon className="animate-spin" />}
           {pending ? "Menyimpan..." : `Simpan saldo ${ownerLabel}`}
         </Button>

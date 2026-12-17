@@ -13,10 +13,7 @@ export function NetWorthCard({ latest, previous }: { latest: PeriodSummary; prev
     <section className="flex flex-col gap-5 rounded-3xl bg-hero p-5 text-hero-foreground sm:p-7">
       <div className="flex flex-col gap-1">
         <h2 className="text-sm text-hero-muted">Kekayaan bersih berdua</h2>
-        <Money
-          value={latest.net}
-          className="text-[clamp(1.75rem,8.5vw,2.75rem)] leading-tight font-extrabold tracking-tight"
-        />
+        <Money value={latest.net} className="text-2xl leading-tight font-extrabold tracking-tight md:text-3xl" />
         {change !== null && previous && (
           <p className="text-sm">
             {change === 0 ? (

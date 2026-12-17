@@ -50,7 +50,7 @@ function AmountField({
           aria-invalid={!!error}
           className={cn(
             "pl-10 font-extrabold tabular-nums",
-            compact ? "h-12 text-xl md:text-xl" : "h-14 text-2xl md:text-2xl",
+            compact ? "h-10 text-base md:text-base" : "h-11 text-lg md:text-lg",
           )}
         />
       </div>

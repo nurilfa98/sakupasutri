@@ -1,5 +1,5 @@
-// Server Action pengguna: profil sendiri, serta kelola akun oleh admin platform
-// (aktif/nonaktif dan hapus permanen).
+// Server Action pengguna: profil sendiri, hapus akun sendiri, serta kelola akun
+// oleh admin platform (aktif/nonaktif dan hapus permanen).
 //
 // Urutannya selalu: validasi → otorisasi → cek data target → simpan + audit dalam
 // satu transaksi → revalidatePath → ActionResult. Setiap action mengecek
@@ -10,12 +10,18 @@
 import { eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { confirmPassword } from "@/features/auth/confirm-password";
 import { maskEmail } from "@/features/auth/device-info";
 import { revokeOtherSessionsOf } from "@/features/auth/sessions";
+import { getHouseholdOf } from "@/features/households/access";
+import { listHouseholdMembers } from "@/features/households/queries";
+import { createNotification } from "@/features/notifications/service";
 import { fieldError, invalid } from "@/lib/action-errors";
+import { logActivity } from "@/lib/activity";
 import { logAudit } from "@/lib/audit";
 import { verifySession } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/permissions";
+import { destroySession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { logError } from "@/lib/error-log";
@@ -138,6 +144,88 @@ export async function deleteUser(userId: string, formData: FormData): Promise<Ac
       );
     }
   });
+  revalidatePath("/", "layout");
+  return { success: true, data: undefined };
+}
+
+// Hapus PERMANEN akun sendiri. Berlapis supaya tidak terjadi karena salah klik
+// atau HP yang tertinggal: ketik ulang email, lalu password (akun Google-saja
+// tidak punya password). Pemilik yang masih punya pasangan harus mengeluarkan
+// pasangannya dulu, karena seluruh isi Ruang Keluarga ikut terhapus dan itu
+// termasuk aset milik pasangan.
+export async function deleteOwnAccount(formData: FormData): Promise<ActionResult> {
+  const actor = await verifySession();
+  // Admin platform satu-satunya pengelola aplikasi; akunnya dihapus lewat server.
+  if (!can(actor, "finance:use")) {
+    return { success: false, message: "Akun admin platform tidak bisa dihapus dari sini." };
+  }
+
+  const typed = formData.get("email");
+  if (typeof typed !== "string" || typed.trim().toLowerCase() !== actor.email) {
+    return fieldError("email", "Email tidak sama dengan akun Anda");
+  }
+  const failure = await confirmPassword(actor, formData);
+  if (failure) return failure;
+
+  const household = await getHouseholdOf(actor);
+  const members = household ? await listHouseholdMembers(household.id) : [];
+  if (household?.memberRole === "OWNER" && members.length > 1) {
+    return {
+      success: false,
+      message:
+        "Keluarkan pasangan dari Ruang Keluarga dulu. Menghapus akun pemilik ikut menghapus semua data keluarga.",
+    };
+  }
+
+  const ip = await getClientIp();
+  const owner = members.find((member) => member.memberRole === "OWNER");
+  const proofKeys = await db.transaction(async (tx) => {
+    // Anggota biasa pergi, data keluarga tetap milik pemilik: beri tahu pemiliknya.
+    if (household && household.memberRole !== "OWNER") {
+      await logActivity(
+        { householdId: household.id, userId: actor.id, action: "MEMBER_LEFT", subject: actor.fullName },
+        tx,
+      );
+      if (owner) {
+        await createNotification(
+          {
+            userId: owner.userId,
+            kind: "SUCCESS",
+            title: `${actor.fullName} menghapus akunnya`,
+            body: household.name,
+            href: "/account/household",
+          },
+          tx,
+        );
+      }
+    }
+    const keys = await deleteAccount(tx, actor);
+    // Ditulis setelah deleteAccount (yang membersihkan log akun ini) dan tanpa pelaku,
+    // sebab akunnya sudah tidak ada. Emailnya disamarkan.
+    await logAudit(
+      {
+        userId: null,
+        action: "USER_SELF_DELETED",
+        entityName: "users",
+        entityId: actor.id,
+        oldValues: { email: maskEmail(actor.email) },
+        ipAddress: ip,
+      },
+      tx,
+    );
+    return keys;
+  });
+
+  after(async () => {
+    for (const key of proofKeys) {
+      await deleteObject(key).catch((error) =>
+        logError(error, { source: "SERVER_ACTION", path: `hapus bukti ${key}` }),
+      );
+    }
+  });
+  // Barisnya sudah hilang; cookie-nya dibuang sekarang. Pemanggil memuat ulang
+  // halaman penuh ke /login (seperti logout).
+  await destroySession();
   revalidatePath("/", "layout");
   return { success: true, data: undefined };
 }

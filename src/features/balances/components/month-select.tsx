@@ -10,6 +10,8 @@ export function MonthSelect({ value, max }: { value: string; max: string }) {
   return (
     <div className="w-44">
       <MonthPicker
+        // Teks isian 14px di semua lebar layar (bawaan 16px di HP).
+        className="[&_button]:text-sm"
         value={value}
         max={max}
         required

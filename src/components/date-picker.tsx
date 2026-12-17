@@ -41,7 +41,7 @@ type PickerProps = {
 };
 
 const triggerClass =
-  "flex h-11 w-full min-w-0 items-center gap-2 rounded-lg border border-input bg-card pr-3 pl-3 text-left text-base md:text-sm transition-colors outline-none select-none focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "flex h-10 w-full min-w-0 items-center gap-2 rounded-lg border border-input bg-card pr-3 pl-3 text-left text-sm transition-colors outline-none select-none focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
 const PLACEHOLDERS = { date: "Pilih tanggal", month: "Pilih bulan", time: "Pilih jam" } as const;
 

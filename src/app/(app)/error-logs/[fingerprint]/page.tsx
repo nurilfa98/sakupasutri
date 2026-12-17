@@ -51,7 +51,7 @@ async function ErrorDetail({ fingerprint, listHref }: { fingerprint: string; lis
   const stack = group.occurrences.find((item) => item.stack)?.stack ?? null;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-1.5">
           <ToneBadge tone={ERROR_STATUS_TONES[group.status]}>{ERROR_STATUS_LABELS[group.status]}</ToneBadge>

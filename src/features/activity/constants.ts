@@ -13,6 +13,7 @@ export const ACTIVITY_LABELS = {
   MEMBER_INVITED: "mengundang pasangan",
   MEMBER_JOINED: "bergabung ke Ruang Keluarga",
   MEMBER_REMOVED: "mengeluarkan anggota",
+  MEMBER_LEFT: "keluar karena akunnya dihapus",
   ASSET_CREATED: "menambah aset",
   ASSET_UPDATED: "mengubah aset",
   ASSET_CLOSED: "menutup aset",

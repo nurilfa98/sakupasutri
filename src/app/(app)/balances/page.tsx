@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 
 export default function BalancesPage({ searchParams }: PageProps<"/balances">) {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-3">
       <Suspense fallback={<PageSkeleton />}>
         {/* key: ganti bulan menampilkan skeleton lagi, bukan menahan bulan lama. */}
         {searchParams.then(({ month }) => (

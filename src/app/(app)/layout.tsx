@@ -69,7 +69,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       />
       {/* Bar menu bawah (HP) berada di bawah <main> dan menempel di dasar layar, jadi
           tidak perlu ruang cadangan di bawah konten. */}
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pt-5 pb-8 md:pt-8 md:pb-12">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 px-4 pt-5 pb-8 md:pt-8 md:pb-12">
         <Suspense>
           <PlanBanner />
         </Suspense>

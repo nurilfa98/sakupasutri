@@ -32,6 +32,7 @@ export const AUDIT_ACTIONS = {
   USER_ACTIVATED: { label: "Aktifkan pengguna", category: "USER", tone: "success" },
   USER_DEACTIVATED: { label: "Nonaktifkan pengguna", category: "USER", tone: "danger" },
   USER_DELETED: { label: "Hapus pengguna", category: "USER", tone: "danger" },
+  USER_SELF_DELETED: { label: "Hapus akun sendiri", category: "USER", tone: "danger" },
   SUBSCRIPTION_EXTENDED: { label: "Perpanjang langganan", category: "USER", tone: "success" },
   SUBSCRIPTION_CANCELLED: { label: "Batalkan langganan", category: "USER", tone: "warning" },
 } as const satisfies Record<AuditAction, ActionInfo>;

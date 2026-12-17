@@ -28,7 +28,7 @@ export function PageHeader({
         <Link
           href={backHref}
           aria-label="Kembali"
-          className="flex size-11 shrink-0 items-center justify-center rounded-xl border bg-card outline-none hover:bg-brand-soft focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex size-11 shrink-0 items-center justify-center rounded-xl border bg-card transition duration-150 outline-none hover:bg-brand-soft focus-visible:ring-2 focus-visible:ring-ring active:scale-90 active:brightness-95"
         >
           <ChevronLeftIcon className="size-5" />
         </Link>

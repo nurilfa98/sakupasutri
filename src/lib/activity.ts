@@ -18,6 +18,7 @@ export type ActivityAction =
   | "MEMBER_INVITED"
   | "MEMBER_JOINED"
   | "MEMBER_REMOVED"
+  | "MEMBER_LEFT"
   | "ASSET_CREATED"
   | "ASSET_UPDATED"
   | "ASSET_CLOSED"

@@ -55,9 +55,13 @@ function RecordLink({ active }: { active: boolean }) {
     <Link
       href={RECORD_HREF}
       aria-current={active ? "page" : undefined}
-      className={cn(itemClass, active ? "font-bold text-brand-soft-foreground" : "font-medium text-muted-foreground")}
+      className={cn(
+        itemClass,
+        "group/nav",
+        active ? "font-bold text-brand-soft-foreground" : "font-medium text-muted-foreground",
+      )}
     >
-      <span className="-mt-6 flex size-12 items-center justify-center rounded-2xl bg-brand text-brand-foreground shadow-md">
+      <span className="-mt-6 flex size-12 items-center justify-center rounded-2xl bg-brand text-brand-foreground shadow-md transition duration-150 group-active/nav:scale-90 group-active/nav:brightness-95">
         <PlusIcon className="size-6" />
       </span>
       Catat

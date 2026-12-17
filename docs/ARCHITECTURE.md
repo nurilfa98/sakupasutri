@@ -35,7 +35,7 @@ Aturan penamaan, database, komponen, dan commit ada di [CONVENTIONS.md](./CONVEN
 │   │   ├── funds/             # dana titipan & pinjaman; ledger.ts = semua hitungan sisa dana
 │   │   ├── subscriptions/     # masa coba & langganan tahunan (period.ts), unduh data
 │   │   ├── activity/          # riwayat perubahan data keuangan
-│   │   ├── users/             # profil sendiri; kelola & hapus akun (admin platform)
+│   │   ├── users/             # profil & hapus akun sendiri; kelola & hapus akun (admin platform)
 │   │   ├── admin/             # beranda admin platform
 │   │   ├── audit/             # halaman audit log
 │   │   ├── error-logs/        # halaman error log + pelapor error browser
@@ -163,6 +163,10 @@ Untuk form di aplikasi sendiri, pakai Server Action.
 | Suami & istri (`household_members`) | ya               | kelola                            | -                   |
 | Keluarga besar (`fund_viewers`)     | **tidak pernah** | hanya membaca dana yang dibagikan | -                   |
 | Admin platform (`SUPERADMIN`)       | tidak            | tidak                             | nonaktifkan & hapus |
+
+Pengguna biasa bisa menghapus akunnya sendiri di Akun → Keamanan (`deleteOwnAccount`):
+ketik email + password. Pemilik yang masih punya pasangan harus mengeluarkan pasangan
+dulu. Akun admin platform tidak punya tombol ini.
 
 Akun admin platform hanya untuk mengelola aplikasi: tidak bisa membuat Ruang
 Keluarga atau menerima undangan (tanpa permission `finance:use`), sehingga juga tidak

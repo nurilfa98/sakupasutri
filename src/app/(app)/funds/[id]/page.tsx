@@ -1,4 +1,4 @@
-// Halaman /funds/[id]: pengelola melihat sisa uang, mencatat, dan membuka
+// Halaman /funds/[id] (dibuka dari kartu di /funds): pengelola melihat sisa uang, mencatat, dan membuka
 // pinjaman, keluarga, serta riwayat.
 
 import { ArrowDownLeftIcon, ArrowUpRightIcon, HandCoinsIcon, HistoryIcon, SettingsIcon, UsersIcon } from "lucide-react";
@@ -23,14 +23,7 @@ import { parseEntryPeriod, UNDATED_PERIOD } from "@/features/funds/constants";
 import { buildFundEntries, entryPeriodOptions, spendingByCategory } from "@/features/funds/entries";
 import { summarizeFund } from "@/features/funds/ledger";
 import { toLoanView } from "@/features/funds/loan-view";
-import {
-  countViewers,
-  listEntryPeriods,
-  listFunds,
-  listLoans,
-  listRepayments,
-  listTransactions,
-} from "@/features/funds/queries";
+import { countViewers, listEntryPeriods, listLoans, listRepayments, listTransactions } from "@/features/funds/queries";
 import { requireFundManager } from "@/features/households/access";
 import { SPOUSE_LABELS } from "@/features/households/constants";
 import { zonedDateString } from "@/lib/dates";
@@ -52,16 +45,15 @@ export default function FundPage({ params, searchParams }: PageProps<"/funds/[id
 }
 
 async function FundContent({ id, year }: { id: string; year: unknown }) {
-  const { fund, household } = await requireFundManager(id);
+  const { fund } = await requireFundManager(id);
   const currentYear = zonedDateString(new Date()).slice(0, 4);
   const period = parseEntryPeriod(year, currentYear);
   // Catatan & kategori hanya untuk satu tahun; ganti tahun = ambil ulang dari database.
-  const [summary, transactions, loans, viewerCount, funds, available] = await Promise.all([
+  const [summary, transactions, loans, viewerCount, available] = await Promise.all([
     summarizeFund(fund.id),
     listTransactions(fund.id, period),
     listLoans(fund.id),
     countViewers(fund.id),
-    listFunds(household.id),
     listEntryPeriods(fund.id),
   ]);
   const repayments = await listRepayments(
@@ -78,11 +70,11 @@ async function FundContent({ id, year }: { id: string; year: unknown }) {
       <PageHeader
         title={fund.name}
         description={`Dipegang ${SPOUSE_LABELS[fund.holder].toLowerCase()}${viewerCount > 0 ? ` · ${viewerCount} keluarga memantau` : ""}`}
-        backHref={funds.length > 1 ? "/funds" : undefined}
+        backHref="/funds"
       />
       <CategoryFilterProvider>
-        <div className="grid items-start gap-5 lg:grid-cols-[2fr_3fr]">
-          <div className="flex min-w-0 flex-col gap-5">
+        <div className="grid items-start gap-3 lg:grid-cols-[2fr_3fr]">
+          <div className="flex min-w-0 flex-col gap-3">
             <HeldCard title="Sisa uang yang dipegang" summary={summary} />
             <div className="grid grid-cols-3 gap-2">
               <ActionTile
@@ -163,7 +155,7 @@ function ActionTile({
     <Button
       variant={primary ? "default" : "outline"}
       className={cn(
-        "h-20 flex-col gap-1.5 rounded-2xl px-2 text-sm",
+        "h-20 flex-col gap-1.5 rounded-2xl px-2 text-sm active:scale-95 active:brightness-95",
         !primary &&
           "border-transparent bg-brand-soft text-brand-soft-foreground hover:bg-brand-soft hover:text-brand-soft-foreground dark:border-transparent dark:bg-brand-soft dark:hover:bg-brand-soft",
       )}

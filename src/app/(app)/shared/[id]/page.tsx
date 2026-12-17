@@ -74,8 +74,8 @@ async function SharedFundContent({ id, year }: { id: string; year: unknown }) {
     <>
       <PageHeader title={fund.name} description={managerName && `Dikelola oleh ${managerName}`} />
       <CategoryFilterProvider>
-        <div className="grid items-start gap-5 lg:grid-cols-[2fr_3fr]">
-          <div className="flex min-w-0 flex-col gap-5">
+        <div className="grid items-start gap-3 lg:grid-cols-[2fr_3fr]">
+          <div className="flex min-w-0 flex-col gap-3">
             <HeldCard title="Sisa dana" summary={summary} receivedLabel="Dari" compact />
             {running.length > 0 && (
               <section className="flex flex-col gap-2">

@@ -8,6 +8,7 @@ export const PRODUCT_TAGLINE = "Rukun, Kompak, Kerjasama yang baik";
 // Kalimat ringkas untuk meta description, manifest PWA, dan panel login.
 export const PRODUCT_DESCRIPTION = "Kelola aset bersama pasangan secara transparan.";
 export const COMPANY_NAME = "Realitech Solusi Digital";
+export const COMPANY_URL = "https://realitech.id";
 
 // Awalan nama cookie (`<awalan>_session`, `<awalan>_device`). Ganti per proyek
 // agar tidak bentrok dengan aplikasi lain yang berjalan di localhost.

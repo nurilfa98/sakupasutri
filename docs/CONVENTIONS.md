@@ -162,8 +162,8 @@ export const projects = pgTable(
   (aset ditutup, akun dinonaktifkan).
 - Penghapusan di dana titipan tetap terlihat di `activity_logs`, sehingga
   keluarga tahu ada catatan yang dihapus.
-- **Satu-satunya pengecualian: hapus akun** oleh admin platform
-  (`features/users/service.ts` + `features/households/service.ts`). Semua data
+- **Satu-satunya pengecualian: hapus akun**, oleh admin platform atau pemilik akunnya
+  sendiri (Akun → Keamanan), lewat `features/users/service.ts` + `features/households/service.ts`. Semua data
   milik akun dihapus dari tabel anak ke induk dalam satu transaksi. **Tabel baru
   yang menempel ke Ruang Keluarga atau user wajib ditambahkan di sana**; bila
   lupa, hapus akun gagal karena ditolak database.
@@ -244,7 +244,7 @@ HP                                   Desktop
 - **Warna kuning (`trust`) khusus untuk uang titipan**, hijau toska (`brand`)
   untuk milik sendiri. Jangan dipakai untuk arti lain. Naik/turun memakai
   `gain` / `loss` dan selalu disertai tanda + atau −.
-- Mobile-first: target sentuh minimal 44px, hormati `safe-area-inset`, form
+- Mobile-first: isian dan tombol seragam setinggi 40px (`h-10`); teks isian 14px (`text-sm`) di HP maupun desktop (iOS yang memperbesar halaman saat fokus sengaja diabaikan). Hormati `safe-area-inset`, form
   nyaman diisi dengan satu tangan, kolom tabel lebar harus bisa di-scroll.
 - Validasi form tampil sebagai teks merah di bawah isian (label dan border ikut merah),
   bukan balon bawaan browser atau toast, dan hilang begitu isiannya diubah

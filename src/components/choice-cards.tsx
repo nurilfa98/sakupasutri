@@ -35,7 +35,7 @@ export function ChoiceCards({
       {options.map((option) => (
         <label
           key={option.value}
-          className="flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-lg border border-transparent px-3 text-center font-semibold text-muted-foreground transition-colors has-checked:border-input has-checked:bg-card has-checked:text-brand-soft-foreground has-focus-visible:border-ring"
+          className="flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-lg border border-transparent px-3 text-center text-sm font-semibold text-muted-foreground transition-colors has-checked:border-input has-checked:bg-card has-checked:text-brand-soft-foreground has-focus-visible:border-ring"
         >
           <input
             type="radio"

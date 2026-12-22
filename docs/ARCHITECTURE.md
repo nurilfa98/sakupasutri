@@ -58,6 +58,7 @@ Aturan penamaan, database, komponen, dan commit ada di [CONVENTIONS.md](./CONVEN
 │   │   ├── version.ts         # versi aplikasi untuk UI
 │   │   ├── env.ts             # validasi environment variable
 │   │   ├── email.ts, storage.ts   # layanan luar (opsional, fallback ke terminal/.storage)
+│   │   ├── excel.ts           # toExcel(): file .xlsx untuk unduh data
 │   │   └── dates.ts, periods.ts, format.ts, tokens.ts, request.ts, notify.ts (toast), utils.ts
 │   ├── types/                 # tipe global (ActionResult)
 │   ├── instrumentation.ts     # mencatat error server tak tertangani ke error_logs

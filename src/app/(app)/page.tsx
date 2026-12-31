@@ -32,7 +32,7 @@ import { listHouseholdMembers } from "@/features/households/queries";
 import { verifySession } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/permissions";
 import { zonedDateString } from "@/lib/dates";
-import { formatPeriod, periodMonth } from "@/lib/periods";
+import { addMonths, formatPeriod, periodMonth } from "@/lib/periods";
 
 export const metadata: Metadata = {
   title: "Beranda",
@@ -98,8 +98,18 @@ async function HouseholdHome({ household }: { household: Household }) {
   const trendPeriods = inYear.length < 2 ? periods.slice(-2) : inYear;
 
   const thisMonth = zonedDateString(new Date()).slice(0, 7);
-  // Bulan catatan terakhir sudah lewat: bulan ini belum ada yang mencatat sama sekali.
-  const isStale = latest ? periodMonth(latest.period) < thisMonth : false;
+  // Bulan catatan terakhir sudah lewat: ada bulan yang belum dicatat sama sekali, dari bulan
+  // sesudah catatan terakhir sampai bulan ini. Yang ditunjuk bulan tertinggal paling lama.
+  const behind: string[] = [];
+  if (latest) {
+    for (let next = addMonths(latest.period, 1); periodMonth(next) <= thisMonth; next = addMonths(next, 1)) {
+      behind.push(next);
+    }
+  }
+  const isStale = behind.length > 0;
+  // Bulan yang dibuka tombolnya: yang tertinggal paling lama, atau bulan catatan terakhir
+  // yang belum lengkap (bisa bulan lalu, bukan bulan ini).
+  const recordMonth = periodMonth(isStale ? behind[0] : (latest?.period ?? `${thisMonth}-01`));
   const recordedIds = new Set(isStale ? [] : latest?.accounts.map((account) => account.accountId));
   const missing = assets.filter((asset) => asset.isActive && !recordedIds.has(asset.id));
   const partner = household.spouse === "HUSBAND" ? "WIFE" : "HUSBAND";
@@ -123,11 +133,15 @@ async function HouseholdHome({ household }: { household: Household }) {
               <Reminder
                 title={
                   isStale
-                    ? `Saldo ${formatPeriod(`${thisMonth}-01`)} belum dicatat`
+                    ? `Saldo ${formatPeriod(behind[0])} belum dicatat${behind.length > 1 ? ` (+${behind.length - 1} bulan lain)` : ""}`
                     : `Aset belum dicatat: ${mineBy.map(({ owner, count }) => `${OWNERSHIP_LABELS[owner]} ${count}`).join(" · ")}`
                 }
                 action={
-                  <Button variant="outline" nativeButton={false} render={<Link href="/balances" />}>
+                  <Button
+                    variant="outline"
+                    nativeButton={false}
+                    render={<Link href={`/balances?month=${recordMonth}`} />}
+                  >
                     {isStale ? "Catat saldo" : "Lengkapi"}
                   </Button>
                 }

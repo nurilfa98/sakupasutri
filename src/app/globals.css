@@ -35,6 +35,8 @@
   --color-hero-foreground: var(--hero-foreground);
   --color-hero-muted: var(--hero-muted);
   --color-hero-trust: var(--hero-trust);
+  --color-hero-gain: var(--hero-gain);
+  --color-hero-loss: var(--hero-loss);
   --color-trust: var(--trust);
   --color-trust-foreground: var(--trust-foreground);
   --color-trust-soft: var(--trust-soft);
@@ -86,6 +88,8 @@
   --hero-foreground: #ffffff;
   --hero-muted: #cdeae5;
   --hero-trust: #ffd08a;
+  --hero-gain: #6fd598;
+  --hero-loss: #ff8fa3;
   --trust: #f2a93b;
   --trust-foreground: #2b1800;
   --trust-soft: #fdf0da;
@@ -128,6 +132,8 @@
   --hero-foreground: #ffffff;
   --hero-muted: #cdeae5;
   --hero-trust: #ffd08a;
+  --hero-gain: #6fd598;
+  --hero-loss: #ff8fa3;
   --trust: #f2a93b;
   --trust-foreground: #2b1800;
   --trust-soft: #3a2a10;

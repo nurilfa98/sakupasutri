@@ -21,6 +21,12 @@ export function entrustedCutoff(period: string, today: string) {
   return monthEnd < today ? monthEnd : today;
 }
 
+// "2026-12-01", 1 → "2027-01-01"
+export function addMonths(period: string, count: number) {
+  const index = Number(period.slice(0, 4)) * 12 + Number(period.slice(5, 7)) - 1 + count;
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}-01`;
+}
+
 // "2026-12-01" → "2026-12"
 export const periodMonth = (period: string) => period.slice(0, 7);
 

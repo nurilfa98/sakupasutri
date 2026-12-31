@@ -20,8 +20,12 @@ export function NetWorthCard({ latest, previous }: { latest: PeriodSummary; prev
               `Sama dengan ${formatPeriod(previous.period)}`
             ) : (
               <>
-                {change > 0 ? "Naik" : "Turun"} <Money value={Math.abs(change)} className="font-bold" /> dari{" "}
-                {formatPeriod(previous.period)}
+                <Money
+                  value={change}
+                  signed
+                  className={cn("font-bold", change > 0 ? "text-hero-gain" : "text-hero-loss")}
+                />{" "}
+                dari {formatPeriod(previous.period)}
               </>
             )}
           </p>

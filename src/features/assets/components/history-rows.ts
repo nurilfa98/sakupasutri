@@ -2,7 +2,7 @@
 // selisih kekayaan bersih). Dipakai daftar HP dan tabel desktop.
 
 import type { PeriodSummary } from "@/features/balances/queries";
-import { SPOUSES, type Spouse } from "@/features/households/constants";
+import { OWNERSHIPS, type Ownership } from "@/features/assets/constants";
 
 export type HistoryRow = { period: PeriodSummary; before?: PeriodSummary };
 
@@ -16,23 +16,25 @@ export function buildHistoryRows(periods: PeriodSummary[], year: string): Histor
     .reverse();
 }
 
-// Suami / istri yang punya akun di salah satu bulan ini (yang tidak punya tidak ditampilkan).
-export function rowOwners(rows: HistoryRow[]): Spouse[] {
-  return SPOUSES.filter((owner) =>
+// Pemilik (suami, istri, bersama) yang punya akun di salah satu bulan ini; yang tidak punya
+// tidak ditampilkan.
+export function rowOwners(rows: HistoryRow[]): Ownership[] {
+  return OWNERSHIPS.filter((owner) =>
     rows.some(({ period }) => period.accounts.some((account) => account.ownership === owner)),
   );
 }
 
-// Kekayaan bersih satu orang di satu bulan (titipan yang ia pegang sudah dikurangkan).
-// null = orang itu belum mengisi saldo bulan tersebut, jadi angkanya tidak berarti.
-export function ownerAmount(summary: PeriodSummary, owner: Spouse): number | null {
+// Kekayaan bersih satu pemilik di satu bulan (titipan yang dipegang suami/istri sudah
+// dikurangkan; aset bersama tidak). null = belum ada saldo bulan tersebut, jadi angkanya
+// tidak berarti.
+export function ownerAmount(summary: PeriodSummary, owner: Ownership): number | null {
   return summary.accounts.some((account) => account.ownership === owner) ? summary.byOwnership[owner] : null;
 }
 
 // Selisih dari bulan sebelumnya, tidak bergantung pada pasangannya. null = belum bisa
 // dibandingkan: tidak ada bulan sebelumnya, atau orang itu belum mengisi di salah satu
 // bulan (hasilnya akan menyesatkan).
-export function ownerChange({ period, before }: HistoryRow, owner: Spouse): number | null {
+export function ownerChange({ period, before }: HistoryRow, owner: Ownership): number | null {
   const now = ownerAmount(period, owner);
   const then = before ? ownerAmount(before, owner) : null;
   return now === null || then === null ? null : now - then;

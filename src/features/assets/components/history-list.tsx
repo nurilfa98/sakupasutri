@@ -1,5 +1,5 @@
 // Saldo per bulan versi HP: satu bulan per baris (kekayaan bersih dan selisihnya
-// dari bulan sebelumnya, ditambah nominal dan selisih suami dan istri). Tabel lebarnya (history-table.tsx) dipakai di desktop.
+// dari bulan sebelumnya, ditambah nominal dan selisih suami, istri, dan bersama). Tabel lebarnya (history-table.tsx) dipakai di desktop.
 
 import { Money } from "@/components/money";
 import { Delta } from "@/features/balances/components/delta";
@@ -25,7 +25,7 @@ export function HistoryList({ rows }: { rows: HistoryRow[] }) {
                 {before && <Delta value={period.net - before.net} className="text-xs" />}
               </span>
             </div>
-            {/* Suami & istri: nominal dan selisih dari bulan lalu; "-" bila orang itu belum mengisi saldo. */}
+            {/* Suami, istri & bersama: nominal dan selisih dari bulan lalu; "-" bila orang itu belum mengisi saldo. */}
             {owners.length > 0 && (
               <dl className="flex flex-col gap-2 border-t pt-2">
                 {owners.map((owner) => {

@@ -1,4 +1,4 @@
-// Tabel saldo per akun per bulan, ditutup baris total, titipan, suami & istri,
+// Tabel saldo per akun per bulan, ditutup baris total, titipan, suami, istri & bersama,
 // dan kekayaan bersih (bentuk yang sama dengan lembar Excel bulanan). Bisa digeser ke samping;
 // kolom nama tetap terlihat.
 
@@ -81,7 +81,7 @@ export function HistoryTable({ rows }: { rows: HistoryRow[] }) {
         <tfoot>
           {totals.map(({ label, pick }, index) => (
             <Fragment key={label}>
-              {/* Suami & istri: pola yang sama dengan Kekayaan bersih (nominal, lalu selisih dari
+              {/* Suami, istri & bersama: pola yang sama dengan Kekayaan bersih (nominal, lalu selisih dari
                   bulan lalu), tepat setelah Dana titipan karena titipan sudah dikurangkan dari pemegangnya. */}
               {index === 2 &&
                 owners.map((owner) => (

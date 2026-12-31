@@ -27,7 +27,7 @@ export type ExcelColumn = {
 
 export type ExcelTable = {
   heading?: string;
-  note?: string; // penjelasan kecil di bawah heading
+  notes?: string[]; // penjelasan kecil di bawah heading, satu baris tiap isi
   columns: ExcelColumn[];
   rows: ExcelValue[][];
   totals?: ExcelValue[][]; // baris ringkasan tebal, dipisah satu baris kosong
@@ -76,7 +76,7 @@ export async function toExcel(sheets: ExcelSheet[]): Promise<Buffer> {
 
 function toSheet(sheet: ExcelSheet): Sheet<never> {
   const [first] = sheet.tables;
-  const isSingle = sheet.tables.length === 1 && !first.heading && !first.note;
+  const isSingle = sheet.tables.length === 1 && !first.heading && !first.notes?.length;
   // Lebar tiap kolom mengikuti tabel yang membutuhkan paling lebar.
   const widths: number[] = [];
   for (const { columns } of sheet.tables) {
@@ -104,12 +104,12 @@ function toSheet(sheet: ExcelSheet): Sheet<never> {
   };
 }
 
-function tableRows({ heading, note, columns, rows, totals = [], changes }: ExcelTable): Row[] {
+function tableRows({ heading, notes = [], columns, rows, totals = [], changes }: ExcelTable): Row[] {
   const line = (values: ExcelValue[], isTotal?: boolean, type?: "change") =>
     columns.map((column, index) => cell(values[index] ?? null, type ?? column.type, isTotal));
   return [
     ...(heading ? [[{ value: heading, fontSize: 12, fontWeight: "bold" as const }]] : []),
-    ...(note ? [[{ value: note, textColor: NOTE_COLOR }]] : []),
+    ...notes.map((note) => [{ value: note, textColor: NOTE_COLOR }]),
     columns.map(({ header, type }) => ({ value: header, align: type ? "right" : "left", ...HEADER_STYLE })),
     ...rows.map((row) => line(row)),
     ...(totals.length > 0 ? [[], ...totals.map((row) => line(row, true))] : []),

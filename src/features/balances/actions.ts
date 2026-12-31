@@ -1,14 +1,16 @@
-// Server Action menyimpan saldo semua akun untuk satu bulan.
+// Server Action saldo: simpan saldo untuk satu bulan, dan kirim pengingat ke pasangan.
 
 "use server";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { canManageAsset, type Ownership } from "@/features/assets/constants";
 import { getHouseholdActor, isReadOnly, NO_HOUSEHOLD, READ_ONLY } from "@/features/households/access";
+import { createNotifications } from "@/features/notifications/service";
 import { logActivity } from "@/lib/activity";
 import { zonedDateString } from "@/lib/dates";
 import { db } from "@/lib/db";
-import { assetAccounts, assetBalances, balancePeriods } from "@/lib/db/schema";
+import { assetAccounts, assetBalances, balancePeriods, householdMembers } from "@/lib/db/schema";
 import { formatPeriod } from "@/lib/periods";
 import type { ActionResult } from "@/types/action-result";
 import { saveBalancesSchema, type SaveBalancesInput } from "./schemas";
@@ -27,7 +29,7 @@ export async function saveBalances(input: SaveBalancesInput): Promise<ActionResu
   const { user, household } = actor;
 
   const accounts = await db
-    .select({ id: assetAccounts.id, name: assetAccounts.name })
+    .select({ id: assetAccounts.id, name: assetAccounts.name, ownership: assetAccounts.ownership })
     .from(assetAccounts)
     .where(
       and(
@@ -39,6 +41,10 @@ export async function saveBalances(input: SaveBalancesInput): Promise<ActionResu
       ),
     );
   const names = new Map(accounts.map((account) => [account.id, account.name]));
+  // Suami tidak mengisi saldo aset istri, begitu juga sebaliknya (aset bersama boleh keduanya).
+  if (accounts.some((account) => !canManageAsset(household.spouse, account.ownership as Ownership))) {
+    return { success: false, message: "Anda hanya bisa mencatat saldo aset sendiri dan aset bersama." };
+  }
   if (entries.some((entry) => !names.has(entry.accountId))) {
     return { success: false, message: "Ada akun yang sudah dihapus. Muat ulang halaman lalu coba lagi." };
   }
@@ -113,5 +119,34 @@ export async function saveBalances(input: SaveBalancesInput): Promise<ActionResu
   });
 
   revalidatePath("/", "layout");
+  return { success: true, data: undefined };
+}
+
+// Pengingat dari aplikasi (lonceng + HP, tanpa email) agar pasangan mencatat saldo asetnya.
+// Sekali sehari per pasangan: yang kedua kalinya di hari yang sama ditolak dengan sopan.
+export async function remindSpouse(): Promise<ActionResult> {
+  const actor = await getHouseholdActor();
+  if (!actor) return NO_HOUSEHOLD;
+  if (isReadOnly(actor)) return READ_ONLY;
+  const { user, household } = actor;
+
+  const [partner] = await db
+    .select({ userId: householdMembers.userId })
+    .from(householdMembers)
+    .where(and(eq(householdMembers.householdId, household.id), ne(householdMembers.spouse, household.spouse)))
+    .limit(1);
+  if (!partner) return { success: false, message: "Pasangan Anda belum bergabung di Ruang Keluarga ini." };
+
+  const sent = await createNotifications([
+    {
+      userId: partner.userId,
+      kind: "BALANCE",
+      title: `${user.fullName.split(" ")[0]} mengingatkan Anda`,
+      body: "Saldo aset Anda bulan ini belum dicatat.",
+      href: "/balances",
+      dedupeKey: `BALANCE_NUDGE:${zonedDateString(new Date())}`,
+    },
+  ]);
+  if (sent === 0) return { success: false, message: "Pengingat hari ini sudah terkirim. Coba lagi besok." };
   return { success: true, data: undefined };
 }

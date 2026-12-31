@@ -1,6 +1,6 @@
 // Bagian yang bisa dibuka-tutup: kepala berupa kapsul putih berborder (judul, keterangan
 // jumlah, panah) dan isinya meluncur membuka/menutup. Dipakai untuk "Catatan" per
-// bulan di Titipan dan "Aset yang sudah ditutup" di Aset.
+// bulan di Titipan, "Saldo per bulan" per tahun dan "Aset yang sudah ditutup" di Aset.
 //
 // Tak terkendali: <CollapsibleSection title="..." meta="3 aset" defaultOpen>...</CollapsibleSection>
 // Terkendali    : tambahkan `open` + `onOpenChange` bila pemanggil perlu menutup/membukanya.

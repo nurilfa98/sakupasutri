@@ -10,10 +10,21 @@ import { diffValues, logActivity } from "@/lib/activity";
 import { db, isForeignKeyViolation, isUniqueViolation } from "@/lib/db";
 import { assetAccounts } from "@/lib/db/schema";
 import type { ActionResult } from "@/types/action-result";
-import { getAsset } from "./queries";
+import { canManageAsset, type Ownership } from "./constants";
+import { getAsset, listPlacementHolders } from "./queries";
 import { assetSchema } from "./schemas";
 
 const NOT_FOUND = { success: false, message: "Aset tidak ditemukan." } as const;
+
+const PARTNER_ASSET = {
+  success: false,
+  message: "Aset ini milik pasangan Anda. Hanya pasangan yang bisa mengubahnya.",
+} as const;
+
+const HOLDS_FUNDS = {
+  success: false,
+  message: "Aset ini masih menyimpan dana titipan. Kosongkan dulu di halaman dana titipan, bagian Disimpan di mana.",
+} as const;
 
 // assetId kosong = tambah baru.
 export async function saveAsset(_prevState: ActionResult | undefined, formData: FormData): Promise<ActionResult> {
@@ -33,6 +44,21 @@ export async function saveAsset(_prevState: ActionResult | undefined, formData: 
   const assetId = formData.get("assetId");
   const existing = typeof assetId === "string" && assetId ? await getAsset(household.id, assetId) : null;
   if (assetId && !existing) return NOT_FOUND;
+  // Suami tidak menambah atau mengubah aset istri, begitu juga sebaliknya (bersama boleh keduanya).
+  if (existing && !canManageAsset(household.spouse, existing.ownership as Ownership)) return PARTNER_ASSET;
+  if (!canManageAsset(household.spouse, data.ownership)) {
+    return fieldError("ownership", "Pilih aset Anda sendiri atau bersama.");
+  }
+  // Penyimpan titipan hanya boleh milik pengelolanya atau bersama.
+  if (existing && existing.ownership !== data.ownership && data.ownership !== "JOINT") {
+    const holders = await listPlacementHolders(existing.id);
+    if (holders.some((holder) => holder !== data.ownership)) {
+      return fieldError(
+        "ownership",
+        "Aset ini menyimpan dana titipan pasangan. Kosongkan dulu di halaman dana titipan.",
+      );
+    }
+  }
 
   try {
     await db.transaction(async (tx) => {
@@ -68,6 +94,8 @@ export async function setAssetActive(assetId: string, isActive: boolean): Promis
   const { user, household } = actor;
   const asset = await getAsset(household.id, String(assetId).slice(0, 36));
   if (!asset || typeof isActive !== "boolean") return NOT_FOUND;
+  if (!canManageAsset(household.spouse, asset.ownership as Ownership)) return PARTNER_ASSET;
+  if (!isActive && (await listPlacementHolders(asset.id)).length > 0) return HOLDS_FUNDS;
 
   if (asset.isActive !== isActive) {
     await db.transaction(async (tx) => {
@@ -95,6 +123,8 @@ export async function deleteAsset(assetId: string): Promise<ActionResult> {
   const { user, household } = actor;
   const asset = await getAsset(household.id, String(assetId).slice(0, 36));
   if (!asset) return NOT_FOUND;
+  if (!canManageAsset(household.spouse, asset.ownership as Ownership)) return PARTNER_ASSET;
+  if ((await listPlacementHolders(asset.id)).length > 0) return HOLDS_FUNDS;
 
   try {
     await db.transaction(async (tx) => {

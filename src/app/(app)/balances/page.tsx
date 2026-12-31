@@ -1,4 +1,4 @@
-// Halaman /balances: mencatat saldo semua akun per tanggal 1, satu bulan sekali.
+// Halaman /balances: mencatat saldo aset sendiri dan aset bersama, satu bulan sekali.
 // ?month=2026-11 membuka bulan lain (melihat atau memperbaiki).
 
 import type { Metadata } from "next";
@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/page-skeletons";
+import { canManageAsset } from "@/features/assets/constants";
 import { BalanceForm } from "@/features/balances/components/balance-form";
 import { MonthSelect } from "@/features/balances/components/month-select";
 import { getBalanceSheet } from "@/features/balances/queries";
@@ -40,19 +41,28 @@ async function BalancesContent({ month }: { month: string | string[] | undefined
   const thisPeriod = parsePeriod(zonedDateString(new Date()).slice(0, 7))!;
   const requested = parsePeriod(month);
   const period = requested && requested <= thisPeriod ? requested : thisPeriod;
-  const sheet = await getBalanceSheet(household.id, period);
+  const full = await getBalanceSheet(household.id, period);
+  // Hanya aset sendiri dan aset bersama; aset pasangan tidak ditampilkan (dan ditolak di server).
+  const sheet = {
+    ...full,
+    entries: full.entries.filter((entry) => canManageAsset(household.spouse, entry.ownership)),
+  };
 
   return (
     <>
       <PageHeader
         title="Catat saldo"
-        description={`Per 1 ${formatPeriod(period)}`}
+        description={formatPeriod(period)}
         action={<MonthSelect value={periodMonth(period)} max={periodMonth(thisPeriod)} />}
       />
       {sheet.entries.length === 0 ? (
         <EmptyState
           title="Belum ada aset"
-          description="Tambahkan rekening atau aset dulu, baru saldonya bisa dicatat."
+          description={
+            full.entries.length > 0
+              ? "Belum ada aset milik Anda atau aset bersama. Aset pasangan dicatat saldonya oleh pasangan."
+              : "Tambahkan rekening atau aset dulu, baru saldonya bisa dicatat."
+          }
           action={
             <Button nativeButton={false} render={<Link href="/assets/new" />}>
               Tambah aset

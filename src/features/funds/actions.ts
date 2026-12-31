@@ -25,6 +25,7 @@ import {
   activityLogs,
   entrustedFunds,
   fundLoans,
+  fundPlacements,
   fundTransactions,
   invitations,
   loanRepayments,
@@ -34,8 +35,9 @@ import type { ActionResult } from "@/types/action-result";
 import { summarizeFund } from "./ledger";
 import { notifyViewers } from "./notify-viewers";
 import { discardProofs, readProof, storeProof, type ProofInput } from "./proofs";
-import { getLoan, getTransaction } from "./queries";
-import { fundSchema, idSchema, loanSchema, repaymentSchema, transactionSchema } from "./schemas";
+import { PLACEMENT_PREFIX } from "./constants";
+import { getLoan, getTransaction, listPlacementTargets } from "./queries";
+import { fundSchema, idSchema, loanSchema, placementsSchema, repaymentSchema, transactionSchema } from "./schemas";
 
 type Failure = Extract<ActionResult, { success: false }>;
 type Managed = NonNullable<Awaited<ReturnType<typeof getManagedFund>>>;
@@ -117,6 +119,7 @@ export async function deleteFund(fundId: string): Promise<ActionResult> {
   const { user, household, fund } = managed;
   try {
     await db.transaction(async (tx) => {
+      await tx.delete(fundPlacements).where(eq(fundPlacements.entrustedFundId, fund.id));
       await tx.delete(invitations).where(eq(invitations.entrustedFundId, fund.id));
       await tx.delete(activityLogs).where(eq(activityLogs.entrustedFundId, fund.id));
       await tx.delete(entrustedFunds).where(eq(entrustedFunds.id, fund.id));
@@ -129,6 +132,92 @@ export async function deleteFund(fundId: string): Promise<ActionResult> {
         message: "Dana ini sudah berisi catatan atau masih dipantau keluarga, jadi tidak bisa dihapus.",
       };
     }
+    throw error;
+  }
+  revalidatePath("/", "layout");
+  return OK;
+}
+
+// Di aset mana uang dana ini disimpan. Semua aset dikirim sekaligus; yang kosong
+// atau 0 berarti tidak menyimpan titipan. Sisanya dianggap ada di aset cair.
+// Catatannya hanya untuk suami & istri: tanpa entrustedFundId, karena memuat nama aset.
+export async function savePlacements(_prevState: ActionResult | undefined, formData: FormData): Promise<ActionResult> {
+  const entries = [...formData.entries()]
+    .filter(([name, value]) => name.startsWith(PLACEMENT_PREFIX) && typeof value === "string")
+    .slice(0, 200);
+  const parsed = placementsSchema.safeParse(Object.fromEntries(entries));
+  if (!parsed.success) return invalid(parsed.error);
+  const managed = await getManagedFund(formData.get("fundId"));
+  if (!managed) return NOT_MANAGER;
+  if (isReadOnly(managed)) return READ_ONLY;
+  const { user, household, fund } = managed;
+
+  const targets = await listPlacementTargets(fund);
+  const wanted = new Map<string, number>();
+  for (const [name, amount] of Object.entries(parsed.data)) {
+    const target = targets.find(({ id }) => `${PLACEMENT_PREFIX}${id}` === name);
+    if (!target) return { success: false, message: "Aset tidak ditemukan atau tidak bisa menyimpan dana ini." };
+    if (amount > 0) wanted.set(target.id, amount);
+  }
+  const total = [...wanted.values()].reduce((sum, amount) => sum + amount, 0);
+
+  try {
+    await db.transaction(async (tx) => {
+      // Dikunci agar sisa uang tidak berubah di tengah pengecekan.
+      await tx
+        .select({ id: entrustedFunds.id })
+        .from(entrustedFunds)
+        .where(eq(entrustedFunds.id, fund.id))
+        .for("update");
+      const { held } = await summarizeFund(fund.id, tx);
+      if (total > held) {
+        throw new Rejected(
+          fieldError("total", `Jumlahnya melebihi uang yang dipegang sekarang, ${formatRupiah(held)}.`),
+        );
+      }
+
+      const oldValues: Record<string, unknown> = {};
+      const newValues: Record<string, unknown> = {};
+      for (const target of targets) {
+        const next = wanted.get(target.id) ?? 0;
+        if (next === target.amount) continue;
+        oldValues[target.name] = target.amount || null;
+        newValues[target.name] = next || null;
+        if (target.amount === 0) {
+          await tx.insert(fundPlacements).values({
+            entrustedFundId: fund.id,
+            assetAccountId: target.id,
+            amount: next,
+            createdBy: user.id,
+            updatedBy: user.id,
+          });
+        } else if (next === 0) {
+          await tx
+            .delete(fundPlacements)
+            .where(and(eq(fundPlacements.entrustedFundId, fund.id), eq(fundPlacements.assetAccountId, target.id)));
+        } else {
+          await tx
+            .update(fundPlacements)
+            .set({ amount: next, updatedBy: user.id })
+            .where(and(eq(fundPlacements.entrustedFundId, fund.id), eq(fundPlacements.assetAccountId, target.id)));
+        }
+      }
+      if (Object.keys(newValues).length > 0) {
+        await logActivity(
+          {
+            householdId: household.id,
+            userId: user.id,
+            action: "PLACEMENTS_SAVED",
+            subject: fund.name,
+            oldValues,
+            newValues,
+          },
+          tx,
+        );
+      }
+    });
+  } catch (error) {
+    if (error instanceof Rejected) return error.failure;
     throw error;
   }
   revalidatePath("/", "layout");

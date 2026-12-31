@@ -28,6 +28,9 @@ export const FUND_CATEGORY_LABELS: Record<FundCategory, string> = {
 export const FUND_DIRECTIONS = ["IN", "OUT"] as const;
 export type FundDirection = (typeof FUND_DIRECTIONS)[number];
 
+// Nama isian "Disimpan di mana": placement:<id aset>. Dipakai form (browser) dan action (server).
+export const PLACEMENT_PREFIX = "placement:";
+
 // Foto bukti: nota, kuitansi, atau bukti transfer. Batas 4 MB masih di bawah
 // bodySizeLimit Server Action (5 MB, next.config.ts).
 export const PROOF_MAX_BYTES = 4 * 1024 * 1024;

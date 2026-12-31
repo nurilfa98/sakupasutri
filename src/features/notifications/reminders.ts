@@ -1,5 +1,5 @@
 // Pengingat harian untuk suami & istri, dipanggil cron app/api/cron/reminders:
-// - catat saldo: awal bulan, bila saldo bulan itu belum dicatat
+// - catat saldo: awal bulan, bila ia belum mencatat saldo asetnya sendiri bulan itu
 // - masa aktif : 14 dan 3 hari sebelum masa coba/langganan habis, lalu sesudah habis
 //
 // Setiap pengingat punya jendela 3 hari, sehingga cron yang gagal sehari masih
@@ -10,7 +10,14 @@ import { and, eq, exists, max, sql } from "drizzle-orm";
 import { planOf, type Plan } from "@/features/subscriptions/period";
 import { formatDateOnly, zonedDateString } from "@/lib/dates";
 import { db } from "@/lib/db";
-import { assetAccounts, balancePeriods, householdMembers, households, subscriptions } from "@/lib/db/schema";
+import {
+  assetAccounts,
+  assetBalances,
+  balancePeriods,
+  householdMembers,
+  households,
+  subscriptions,
+} from "@/lib/db/schema";
 import { formatPeriod } from "@/lib/periods";
 import { createNotifications, type NewNotification } from "./service";
 
@@ -27,17 +34,32 @@ export async function sendReminders(now = new Date()) {
       userId: householdMembers.userId,
       trialEndsOn: households.trialEndsOn,
       subscribedUntil: max(subscriptions.endsOn),
+      // Suami hanya mengisi aset suami (dan istri aset istri), jadi pengingatnya per orang.
       hasAssets: sql<boolean>`${exists(
         db
           .select({ id: assetAccounts.id })
           .from(assetAccounts)
-          .where(and(eq(assetAccounts.householdId, households.id), eq(assetAccounts.isActive, true))),
+          .where(
+            and(
+              eq(assetAccounts.householdId, households.id),
+              eq(assetAccounts.isActive, true),
+              eq(assetAccounts.ownership, householdMembers.spouse),
+            ),
+          ),
       )}`,
       hasBalance: sql<boolean>`${exists(
         db
-          .select({ id: balancePeriods.id })
-          .from(balancePeriods)
-          .where(and(eq(balancePeriods.householdId, households.id), eq(balancePeriods.periodDate, period))),
+          .select({ id: assetBalances.id })
+          .from(assetBalances)
+          .innerJoin(balancePeriods, eq(balancePeriods.id, assetBalances.balancePeriodId))
+          .innerJoin(assetAccounts, eq(assetAccounts.id, assetBalances.assetAccountId))
+          .where(
+            and(
+              eq(balancePeriods.householdId, households.id),
+              eq(balancePeriods.periodDate, period),
+              eq(assetAccounts.ownership, householdMembers.spouse),
+            ),
+          ),
       )}`,
     })
     .from(householdMembers)
@@ -53,7 +75,7 @@ export async function sendReminders(now = new Date()) {
         userId,
         kind: "BALANCE",
         title: `Waktunya catat saldo ${formatPeriod(period)}`,
-        body: "Isi saldo setiap aset per tanggal 1.",
+        body: "Isi saldo setiap aset bulan ini.",
         href: "/balances",
         dedupeKey: `BALANCE:${period}`,
       });

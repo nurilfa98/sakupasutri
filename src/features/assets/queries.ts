@@ -5,7 +5,8 @@ import "server-only";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { io } from "next/cache";
 import { db } from "@/lib/db";
-import { assetAccounts, assetBalances, balancePeriods } from "@/lib/db/schema";
+import type { Spouse } from "@/features/households/constants";
+import { assetAccounts, assetBalances, balancePeriods, entrustedFunds, fundPlacements } from "@/lib/db/schema";
 import type { AssetKind, Ownership } from "./constants";
 
 export type AssetAccount = {
@@ -59,4 +60,16 @@ export async function listAssetHistory(accountId: string): Promise<{ period: str
     .innerJoin(balancePeriods, eq(balancePeriods.id, assetBalances.balancePeriodId))
     .where(eq(assetBalances.assetAccountId, accountId))
     .orderBy(desc(balancePeriods.periodDate));
+}
+
+// Siapa yang memegang dana titipan yang uangnya disimpan di aset ini. Kosong = aset
+// ini tidak menyimpan titipan.
+export async function listPlacementHolders(assetId: string): Promise<Spouse[]> {
+  await io();
+  const rows = await db
+    .selectDistinct({ holder: entrustedFunds.holder })
+    .from(fundPlacements)
+    .innerJoin(entrustedFunds, eq(entrustedFunds.id, fundPlacements.entrustedFundId))
+    .where(eq(fundPlacements.assetAccountId, assetId));
+  return rows.map((row) => row.holder as Spouse);
 }

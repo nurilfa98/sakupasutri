@@ -11,6 +11,7 @@ import {
   balancePeriods,
   entrustedFunds,
   fundLoans,
+  fundPlacements,
   fundTransactions,
   fundViewers,
   householdMembers,
@@ -53,6 +54,7 @@ export async function deleteHouseholdTree(tx: Transaction, householdId: string):
     .where(inArray(fundTransactions.entrustedFundId, funds))
     .returning({ key: fundTransactions.proofKey });
 
+  await tx.delete(fundPlacements).where(inArray(fundPlacements.entrustedFundId, funds));
   await tx.delete(fundViewers).where(inArray(fundViewers.entrustedFundId, funds));
   await tx.delete(invitations).where(eq(invitations.householdId, householdId));
   await tx.delete(activityLogs).where(eq(activityLogs.householdId, householdId));

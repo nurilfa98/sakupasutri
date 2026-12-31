@@ -31,6 +31,7 @@ export const ACTIVITY_LABELS = {
   LOAN_DELETED: "menghapus pinjaman",
   REPAYMENT_CREATED: "mencatat cicilan",
   REPAYMENT_DELETED: "menghapus cicilan",
+  PLACEMENTS_SAVED: "mengatur tempat penyimpanan dana titipan",
   VIEWER_INVITED: "mengundang keluarga",
   VIEWER_JOINED: "mulai memantau",
   VIEWER_REMOVED: "mencabut akses",

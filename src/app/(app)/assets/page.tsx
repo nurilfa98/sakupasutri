@@ -1,13 +1,14 @@
 // Halaman /assets: ringkasan total & komposisi, daftar aset suami, istri, dan bersama
 // dengan saldo terakhir, dan (di tab lain) tabel saldo per bulan.
 
-import { ChevronRightIcon, PlusIcon } from "lucide-react";
+import { ChevronRightIcon, PlusIcon, TrendingUpIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CollapsibleSection } from "@/components/collapsible-section";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { MenuItem, MenuList } from "@/components/menu-list";
 import { Money } from "@/components/money";
 import { Button } from "@/components/ui/button";
 import { TwoListsSkeleton } from "@/components/page-skeletons";
@@ -117,29 +118,13 @@ async function AssetsContent() {
           const owned = active.filter((asset) => asset.ownership === ownership);
           if (owned.length === 0) return null;
           const total = owned.reduce((sum, asset) => sum + (amountIn(latest, asset.id) ?? 0), 0);
-          // Titipan hanya dipegang suami atau istri; aset bersama tidak dikurangi.
-          const entrusted = ownership === "JOINT" ? 0 : (latest?.entrustedBy[ownership] ?? 0);
           return (
             <section key={ownership} className="flex break-inside-avoid flex-col gap-2">
               <div className="flex items-baseline justify-between px-1">
                 <h2 className="font-bold">{OWNERSHIP_LABELS[ownership]}</h2>
                 <Money value={total} className="text-sm font-semibold text-muted-foreground" />
               </div>
-              <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
-                {owned.map(row)}
-                {entrusted > 0 && (
-                  <>
-                    <li className="flex items-center justify-between gap-3 bg-trust-soft/50 px-4 py-3 text-sm">
-                      <span className="text-trust-soft-foreground">Dana titipan yang dipegang</span>
-                      <Money value={-entrusted} className="font-semibold text-trust-soft-foreground" />
-                    </li>
-                    <li className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                      <span className="font-semibold">Aset bersih {OWNERSHIP_LABELS[ownership].toLowerCase()}</span>
-                      <Money value={total - entrusted} className="font-bold" />
-                    </li>
-                  </>
-                )}
-              </ul>
+              <ul className="divide-y overflow-hidden rounded-2xl border bg-card">{owned.map(row)}</ul>
             </section>
           );
         })}
@@ -151,7 +136,7 @@ async function AssetsContent() {
     <>
       <PageHeader
         title="Aset"
-        description={latest && `Saldo per 1 ${formatPeriod(latest.period)}`}
+        description={latest && `Saldo ${formatPeriod(latest.period)}`}
         action={<AddAssetButton />}
       />
       {latest && (
@@ -162,6 +147,16 @@ async function AssetsContent() {
           net={latest.net}
           items={[...byKind].map(([kind, amount]) => ({ kind, amount }))}
         />
+      )}
+      {periods.length > 0 && (
+        <MenuList>
+          <MenuItem
+            href="/assets/report"
+            icon={TrendingUpIcon}
+            title="Perkembangan aset"
+            description="Per tahun, dana cair & tidak cair"
+          />
+        </MenuList>
       )}
       {assetList}
       {periods.length > 0 && <HistorySection periods={periods} currentYear={zonedDateString(new Date()).slice(0, 4)} />}

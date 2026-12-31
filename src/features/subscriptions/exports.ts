@@ -2,15 +2,29 @@
 // household dari features/households/access.ts.
 
 import "server-only";
-import { ASSET_KIND_LABELS, OWNERSHIP_LABELS, OWNERSHIPS, type AssetKind } from "@/features/assets/constants";
-import { listAssets, type AssetAccount } from "@/features/assets/queries";
+import {
+  ASSET_KIND_LABELS,
+  LIQUIDITIES,
+  LIQUIDITY_DESCRIPTIONS,
+  LIQUIDITY_LABELS,
+  OWNERSHIP_LABELS,
+  OWNERSHIPS,
+} from "@/features/assets/constants";
+import { listAssets } from "@/features/assets/queries";
+import { buildKindShares, buildLiquidity, buildYearReports, type YearReport } from "@/features/assets/report";
 import { listPeriodSummaries } from "@/features/balances/queries";
 import { FUND_CATEGORY_LABELS } from "@/features/funds/constants";
 import { summarizeFunds } from "@/features/funds/ledger";
-import { listFunds, listLoans, listRepayments, listTransactions } from "@/features/funds/queries";
+import {
+  listFunds,
+  listHouseholdPlacements,
+  listLoans,
+  listRepayments,
+  listTransactions,
+} from "@/features/funds/queries";
 import type { Household } from "@/features/households/access";
 import { formatDateOnly, zonedDateString } from "@/lib/dates";
-import type { ExcelColumn, ExcelSheet, ExcelValue } from "@/lib/excel";
+import type { ExcelColumn, ExcelSheet, ExcelTable, ExcelValue } from "@/lib/excel";
 import { shortMonth } from "@/lib/periods";
 
 const subtitleOf = (household: Household) =>
@@ -21,28 +35,18 @@ const sumOf = (values: ExcelValue[]) =>
 
 type Period = Awaited<ReturnType<typeof listPeriodSummaries>>[number];
 
-// Satu tahun yang punya catatan. Perubahannya dihitung dari bulan tercatat
-// terakhir sebelum tahun itu; tahun pertama dari catatan pertamanya.
-type Year = { year: string; periods: Period[]; base: Period; end: Period };
-
 const monthLabel = ({ period }: Period) => `${shortMonth(period)} ${period.slice(0, 4)}`;
-const monthIndex = ({ period }: Period) => Number(period.slice(0, 4)) * 12 + Number(period.slice(5, 7));
 const amountOf = (period: Period, assetId: string) =>
   period.accounts.find((account) => account.accountId === assetId)?.amount ?? null;
 
-// Dari tahun terbaru.
-function groupByYear(periods: Period[]): Year[] {
-  const years = [...new Set(periods.map(({ period }) => period.slice(0, 4)))].reverse();
-  return years.map((year) => {
-    const inYear = periods.filter(({ period }) => period.startsWith(year));
-    const before = periods.filter(({ period }) => period.slice(0, 4) < year);
-    return { year, periods: inYear, base: before.at(-1) ?? inYear[0], end: inYear[inYear.length - 1] };
-  });
-}
-
 // Lembar "Ringkasan" paling kiri, lalu satu lembar per tahun dari yang terbaru.
+// Hitungan ringkasannya sama dengan halaman Perkembangan aset (features/assets/report.ts).
 export async function exportAssets(household: Household): Promise<ExcelSheet[]> {
-  const [assets, periods] = await Promise.all([listAssets(household.id), listPeriodSummaries(household.id)]);
+  const [assets, periods, placements] = await Promise.all([
+    listAssets(household.id),
+    listPeriodSummaries(household.id),
+    listHouseholdPlacements(household.id),
+  ]);
   // Urutannya sama dengan halaman Aset: suami, istri, lalu bersama.
   const sorted = [...assets].sort((a, b) => OWNERSHIPS.indexOf(a.ownership) - OWNERSHIPS.indexOf(b.ownership));
   const subtitle = subtitleOf(household);
@@ -68,7 +72,7 @@ export async function exportAssets(household: Household): Promise<ExcelSheet[]> 
     ];
   }
 
-  const years = groupByYear(periods);
+  const years = buildYearReports(periods);
   // Aset yang belum pernah punya saldo ikut di lembar tahun terbaru saja.
   const recorded = new Set(periods.flatMap((period) => period.accounts.map((account) => account.accountId)));
 
@@ -80,7 +84,7 @@ export async function exportAssets(household: Household): Promise<ExcelSheet[]> 
     const total = (label: string, pick: (period: Period) => number) => [label, null, null, ...months.map(pick)];
     return {
       name: year,
-      title: `Aset & saldo ${year} (per tanggal 1)`,
+      title: `Aset & saldo ${year}`,
       subtitle,
       tables: [
         {
@@ -110,105 +114,106 @@ export async function exportAssets(household: Household): Promise<ExcelSheet[]> 
     };
   });
 
-  return [summarySheet(sorted, years, subtitle), ...yearSheets];
+  return [summarySheet({ periods, years, placements, subtitle }), ...yearSheets];
 }
 
-function summarySheet(assets: AssetAccount[], years: Year[], subtitle: string): ExcelSheet {
+function summarySheet({
+  periods,
+  years,
+  placements,
+  subtitle,
+}: {
+  periods: Period[];
+  years: YearReport[];
+  placements: { assetId: string; amount: number }[];
+  subtitle: string;
+}): ExcelSheet {
   const [current] = years;
   const latest = current.end;
-  const first = years[years.length - 1].base;
   const money = (header: string): ExcelColumn => ({ header, width: 19, type: "money" });
   const change = (header: string): ExcelColumn => ({ header, width: 19, type: "change" });
+  const liquidity = buildLiquidity(latest, placements);
+  const liquidityNotes = [
+    liquidity.entrusted > 0 && !liquidity.hasPlacements
+      ? "Titipan belum diatur disimpan di aset mana, jadi dianggap seluruhnya di aset cair."
+      : null,
+    liquidity.isOverPlaced
+      ? "Titipan yang tercatat di aset melebihi titipan yang dipegang; perbarui di aplikasi."
+      : null,
+    liquidity.isShort ? "Dana titipan lebih besar dari aset cair, jadi dana cair milik sendiri minus." : null,
+  ].filter((note) => note !== null);
 
-  const perYear = years.map(({ year, base, end }) => {
-    const months = monthIndex(end) - monthIndex(base);
-    const netChange = end.net - base.net;
-    return [
-      year,
-      monthLabel(end),
-      end.assets,
-      months > 0 ? end.assets - base.assets : null,
-      end.entrusted,
-      end.net,
-      months > 0 ? netChange : null,
-      months > 0 && base.net > 0 ? netChange / base.net : null,
-      months > 0 ? Math.round(netChange / months) : null,
-    ];
-  });
-
-  const byKind = new Map<AssetKind, number>();
-  for (const { kind, amount } of latest.accounts) byKind.set(kind, (byKind.get(kind) ?? 0) + amount);
-
-  const perAsset = assets
-    .map((asset) => ({ asset, before: amountOf(current.base, asset.id), now: amountOf(latest, asset.id) }))
-    .filter(({ before, now }) => before !== null || now !== null)
-    .map(({ asset, before, now }) => ({ asset, before, now, delta: (now ?? 0) - (before ?? 0) }))
-    .sort((a, b) => b.delta - a.delta);
-
-  return {
-    name: "Ringkasan",
-    title: "Ringkasan perkembangan aset",
-    subtitle,
-    tables: [
-      {
-        heading: "Perkembangan per tahun",
-        note: `Dibandingkan dengan bulan tercatat terakhir tahun sebelumnya; tahun pertama dengan catatan ${monthLabel(first)}.`,
-        columns: [
-          { header: "Tahun", width: 30 },
-          { header: "Data sampai", width: 14 },
-          money("Total aset"),
-          change("Perubahan aset"),
-          money("Dana titipan"),
-          money("Kekayaan bersih"),
-          change("Perubahan bersih"),
-          { header: "Pertumbuhan", width: 15, type: "growth" },
-          change("Rata-rata per bulan"),
-        ],
-        rows: perYear,
-      },
-      {
-        heading: "Kekayaan bersih per pemilik (akhir tiap tahun)",
-        note: "Bagian suami dan istri sudah dikurangi dana titipan yang dipegang.",
-        columns: [
-          { header: "Tahun", width: 30 },
-          ...OWNERSHIPS.map((ownership) => money(OWNERSHIP_LABELS[ownership])),
-          money("Kekayaan bersih"),
-        ],
-        rows: years.map(({ year, end }) => [year, ...OWNERSHIPS.map((owner) => end.byOwnership[owner]), end.net]),
-      },
-      {
-        heading: `Komposisi aset per jenis (${monthLabel(latest)})`,
-        columns: [{ header: "Jenis", width: 30 }, money("Nilai"), { header: "Porsi", width: 12, type: "percent" }],
-        rows: [...byKind]
-          .sort((a, b) => b[1] - a[1])
-          .map(([kind, amount]) => [
-            ASSET_KIND_LABELS[kind],
-            amount,
-            latest.assets > 0 ? amount / latest.assets : null,
-          ]),
-        totals: [["Total aset", latest.assets, latest.assets > 0 ? 1 : null]],
-      },
-      {
-        heading: `Perubahan per aset (${monthLabel(current.base)} ke ${monthLabel(latest)})`,
-        note: "Diurutkan dari kenaikan terbesar. Sel kosong = tidak ada saldo di bulan itu.",
-        columns: [
-          { header: "Aset", width: 30 },
-          { header: "Milik", width: 11 },
-          money(monthLabel(current.base)),
-          money(monthLabel(latest)),
-          change("Perubahan"),
-        ],
-        rows: perAsset.map(({ asset, before, now, delta }) => [
-          asset.name,
-          OWNERSHIP_LABELS[asset.ownership],
-          before,
-          now,
-          delta,
-        ]),
-      },
-    ],
-    frozenColumns: 1,
-  };
+  const tables: ExcelTable[] = [
+    {
+      heading: `Dana cair & tidak cair (${monthLabel(latest)})`,
+      notes: [
+        "Milik sendiri = aset di kelompok itu dikurangi dana titipan yang disimpan di dalamnya.",
+        ...LIQUIDITIES.map((item) => `${LIQUIDITY_LABELS[item]}: ${LIQUIDITY_DESCRIPTIONS[item].toLowerCase()}`),
+        ...liquidityNotes,
+      ],
+      columns: [
+        { header: "Kelompok", width: 30 },
+        money("Total aset"),
+        money("Dana titipan"),
+        money("Milik sendiri"),
+        { header: "Porsi", width: 14, type: "percent" },
+      ],
+      rows: liquidity.rows.map((row) => [
+        LIQUIDITY_LABELS[row.liquidity],
+        row.total,
+        -row.entrusted,
+        row.own,
+        liquidity.own > 0 && row.own > 0 ? row.own / liquidity.own : null,
+      ]),
+      totals: [["Total", liquidity.total, -liquidity.entrusted, liquidity.own, null]],
+    },
+    {
+      heading: "Perkembangan per tahun",
+      notes: [
+        `Dibandingkan dengan bulan tercatat terakhir tahun sebelumnya; tahun pertama dengan catatan ${monthLabel(periods[0])}.`,
+        "Dana titipan awal = pada bulan pembanding itu. Perubahan minus berarti dana titipan berkurang (terpakai atau dikembalikan).",
+      ],
+      columns: [
+        { header: "Tahun", width: 30 },
+        { header: "Data sampai", width: 14 },
+        money("Dana titipan awal"),
+        money("Dana titipan akhir"),
+        money("Perubahan dana titipan"),
+        money("Kekayaan bersih"),
+        change("Perubahan bersih"),
+        { header: "Pertumbuhan", width: 15, type: "growth" },
+        change("Rata-rata per bulan"),
+      ],
+      rows: years.map((year) => [
+        year.year,
+        monthLabel(year.end),
+        year.base.entrusted,
+        year.entrusted,
+        year.entrustedChange,
+        year.net,
+        year.netChange,
+        year.growth,
+        year.averagePerMonth,
+      ]),
+    },
+    {
+      heading: "Kekayaan bersih per pemilik (akhir tiap tahun)",
+      notes: ["Bagian suami dan istri sudah dikurangi dana titipan yang dipegang."],
+      columns: [
+        { header: "Tahun", width: 30 },
+        ...OWNERSHIPS.map((ownership) => money(OWNERSHIP_LABELS[ownership])),
+        money("Kekayaan bersih"),
+      ],
+      rows: years.map(({ year, byOwnership, net }) => [year, ...OWNERSHIPS.map((owner) => byOwnership[owner]), net]),
+    },
+    {
+      heading: `Komposisi aset per jenis (${monthLabel(latest)})`,
+      columns: [{ header: "Jenis", width: 30 }, money("Nilai"), { header: "Porsi", width: 14, type: "percent" }],
+      rows: buildKindShares(latest).map(({ kind, amount, share }) => [ASSET_KIND_LABELS[kind], amount, share]),
+      totals: [["Total aset", latest.assets, latest.assets > 0 ? 1 : null]],
+    },
+  ];
+  return { name: "Ringkasan", title: "Ringkasan perkembangan aset", subtitle, tables, frozenColumns: 1 };
 }
 
 // Lembar "Ringkasan" berisi posisi tiap dana, lembar "Catatan" berisi satu baris

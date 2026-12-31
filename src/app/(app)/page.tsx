@@ -8,7 +8,7 @@ import { ChevronRightIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { MenuItem, MenuList } from "@/components/menu-list";
 import { Money } from "@/components/money";
@@ -16,7 +16,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DashboardSkeleton } from "@/components/page-skeletons";
 import { AdminHome } from "@/features/admin/components/admin-home";
-import { OWNERSHIP_LABELS, OWNERSHIPS } from "@/features/assets/constants";
+import { canManageAsset, manageableOwnerships, OWNERSHIP_LABELS, OWNERSHIPS } from "@/features/assets/constants";
+import { RemindSpouseButton } from "@/features/balances/components/remind-spouse-button";
 import { listAssets } from "@/features/assets/queries";
 import { Delta } from "@/features/balances/components/delta";
 import { listPeriodSummaries } from "@/features/balances/queries";
@@ -97,34 +98,46 @@ async function HouseholdHome({ household }: { household: Household }) {
   const trendPeriods = inYear.length < 2 ? periods.slice(-2) : inYear;
 
   const thisMonth = zonedDateString(new Date()).slice(0, 7);
-  const recordedIds = new Set(latest?.accounts.map((account) => account.accountId));
+  // Bulan catatan terakhir sudah lewat: bulan ini belum ada yang mencatat sama sekali.
+  const isStale = latest ? periodMonth(latest.period) < thisMonth : false;
+  const recordedIds = new Set(isStale ? [] : latest?.accounts.map((account) => account.accountId));
   const missing = assets.filter((asset) => asset.isActive && !recordedIds.has(asset.id));
+  const partner = household.spouse === "HUSBAND" ? "WIFE" : "HUSBAND";
+  // Yang bisa dilengkapi orang ini: asetnya sendiri dan aset bersama. Aset pasangan hanya
+  // bisa dicatat pasangannya, jadi untuk itu tersedia pengingat.
+  const mine = missing.filter((asset) => canManageAsset(household.spouse, asset.ownership));
+  const partnerMissing = missing.some((asset) => asset.ownership === partner);
+  const mineBy = manageableOwnerships(household.spouse)
+    .map((owner) => ({ owner, count: mine.filter((asset) => asset.ownership === owner).length }))
+    .filter(({ count }) => count > 0);
 
   return (
     <>
-      <PageHeader
-        title={household.name}
-        description={latest ? `Per 1 ${formatPeriod(latest.period)}` : "Selamat datang"}
-      />
+      <PageHeader title={household.name} description={latest ? formatPeriod(latest.period) : "Selamat datang"} />
 
       {latest ? (
         <div className="grid items-start gap-3 lg:grid-cols-[3fr_2fr]">
           <div className="flex min-w-0 flex-col gap-3">
             <NetWorthCard latest={latest} previous={previous} />
-            {periodMonth(latest.period) < thisMonth ? (
+            {mine.length > 0 && (
               <Reminder
-                title={`Saldo ${formatPeriod(`${thisMonth}-01`)} belum dicatat`}
-                href="/balances"
-                label="Catat saldo"
+                title={
+                  isStale
+                    ? `Saldo ${formatPeriod(`${thisMonth}-01`)} belum dicatat`
+                    : `Aset belum dicatat: ${mineBy.map(({ owner, count }) => `${OWNERSHIP_LABELS[owner]} ${count}`).join(" · ")}`
+                }
+                action={
+                  <Button variant="outline" nativeButton={false} render={<Link href="/balances" />}>
+                    {isStale ? "Catat saldo" : "Lengkapi"}
+                  </Button>
+                }
               />
-            ) : (
-              missing.length > 0 && (
-                <Reminder
-                  title={`${missing.length} aset belum dicatat: ${missing.map((asset) => asset.name).join(", ")}`}
-                  href="/balances"
-                  label="Lengkapi"
-                />
-              )
+            )}
+            {partnerMissing && (
+              <Reminder
+                title={`${OWNERSHIP_LABELS[partner]} belum melakukan pencatatan aset`}
+                action={<RemindSpouseButton spouseLabel={OWNERSHIP_LABELS[partner]} />}
+              />
             )}
             <div className="grid grid-cols-2 gap-3 sm:flex sm:*:flex-1">
               {OWNERSHIPS.filter((owner) => latest.accounts.some((account) => account.ownership === owner)).map(
@@ -152,12 +165,14 @@ async function HouseholdHome({ household }: { household: Household }) {
                 </CardHeader>
                 <CardContent>
                   <TrendChart points={trendPeriods.map(({ period, net }) => ({ period, net }))} />
-                  <Link
-                    href="/assets"
-                    className="mt-3 inline-block text-sm font-semibold text-brand-soft-foreground hover:underline"
-                  >
-                    Lihat rincian per aset
-                  </Link>
+                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-brand-soft-foreground">
+                    <Link href="/assets" className="hover:underline">
+                      Lihat rincian per aset
+                    </Link>
+                    <Link href="/assets/report" className="hover:underline">
+                      Perkembangan per tahun
+                    </Link>
+                  </div>
                 </CardContent>
               </Card>
             )}
@@ -183,13 +198,11 @@ async function HouseholdHome({ household }: { household: Household }) {
   );
 }
 
-function Reminder({ title, href, label }: { title: string; href: string; label: string }) {
+function Reminder({ title, action }: { title: string; action: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-2xl border bg-card p-4">
       <p className="min-w-0 text-sm font-semibold">{title}</p>
-      <Button variant="outline" nativeButton={false} render={<Link href={href} />}>
-        {label}
-      </Button>
+      {action}
     </div>
   );
 }

@@ -1,14 +1,15 @@
-// Tabel saldo per akun per bulan, ditutup baris total, titipan, dan kekayaan
-// bersih (bentuk yang sama dengan lembar Excel bulanan). Bisa digeser ke samping;
+// Tabel saldo per akun per bulan, ditutup baris total, titipan, suami & istri,
+// dan kekayaan bersih (bentuk yang sama dengan lembar Excel bulanan). Bisa digeser ke samping;
 // kolom nama tetap terlihat.
 
+import { Fragment } from "react";
 import { Money } from "@/components/money";
 import { OWNERSHIP_LABELS, OWNERSHIPS, type Ownership } from "@/features/assets/constants";
 import { Delta } from "@/features/balances/components/delta";
 import type { PeriodSummary } from "@/features/balances/queries";
 import { cn } from "@/lib/utils";
 import { monthName } from "@/lib/periods";
-import type { HistoryRow } from "./history-rows";
+import { ownerAmount, ownerChange, rowOwners, type HistoryRow } from "./history-rows";
 
 const cell = "px-3 py-2.5 text-right whitespace-nowrap";
 const nameCell = "sticky left-0 z-1 max-w-44 truncate bg-card px-4 py-2.5 text-left font-medium";
@@ -36,6 +37,7 @@ export function HistoryTable({ rows }: { rows: HistoryRow[] }) {
     { label: "Dana titipan", pick: (period: PeriodSummary) => -period.entrusted },
     { label: "Kekayaan bersih", pick: (period: PeriodSummary) => period.net },
   ];
+  const owners = rowOwners(rows);
   return (
     <div
       className="overflow-x-auto rounded-2xl border bg-card outline-none"
@@ -78,22 +80,60 @@ export function HistoryTable({ rows }: { rows: HistoryRow[] }) {
         </tbody>
         <tfoot>
           {totals.map(({ label, pick }, index) => (
-            <tr
-              key={label}
-              className={cn(
-                index === 1 && "text-trust-soft-foreground",
-                index === 2 && "border-t font-extrabold [&>*]:pb-0.5",
-              )}
-            >
-              <th scope="row" className={cn(nameCell, index === 2 ? "font-extrabold" : "font-semibold")}>
-                {label}
-              </th>
-              {periods.map((period) => (
-                <td key={period.period} className={cell}>
-                  <Money value={pick(period)} />
-                </td>
-              ))}
-            </tr>
+            <Fragment key={label}>
+              {/* Suami & istri: pola yang sama dengan Kekayaan bersih (nominal, lalu selisih dari
+                  bulan lalu), tepat setelah Dana titipan karena titipan sudah dikurangkan dari pemegangnya. */}
+              {index === 2 &&
+                owners.map((owner) => (
+                  <Fragment key={owner}>
+                    <tr className="[&>*]:pb-0.5">
+                      <th scope="row" className={cn(nameCell, "font-semibold")}>
+                        {OWNERSHIP_LABELS[owner]}
+                      </th>
+                      {periods.map((period) => {
+                        const amount = ownerAmount(period, owner);
+                        return (
+                          <td key={period.period} className={cell}>
+                            {amount === null ? (
+                              <span className="text-muted-foreground">-</span>
+                            ) : (
+                              <Money value={amount} />
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                    <tr className="text-muted-foreground [&>*]:pt-0">
+                      <th scope="row" className={cn(nameCell, "text-xs font-normal")}>
+                        Selisih dari bulan lalu
+                      </th>
+                      {rows.map((row) => {
+                        const change = ownerChange(row, owner);
+                        return (
+                          <td key={row.period.period} className={cell}>
+                            {change === null ? <span>-</span> : <Delta value={change} className="text-xs" />}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  </Fragment>
+                ))}
+              <tr
+                className={cn(
+                  index === 1 && "text-trust-soft-foreground",
+                  index === 2 && "border-t font-extrabold [&>*]:pb-0.5",
+                )}
+              >
+                <th scope="row" className={cn(nameCell, index === 2 ? "font-extrabold" : "font-semibold")}>
+                  {label}
+                </th>
+                {periods.map((period) => (
+                  <td key={period.period} className={cell}>
+                    <Money value={pick(period)} />
+                  </td>
+                ))}
+              </tr>
+            </Fragment>
           ))}
           <tr className="text-muted-foreground [&>*]:pt-0">
             <th scope="row" className={cn(nameCell, "text-xs font-normal")}>

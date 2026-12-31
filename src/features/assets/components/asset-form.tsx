@@ -7,11 +7,20 @@ import { ChoiceCards } from "@/components/choice-cards";
 import { OptionSelect } from "@/components/option-select";
 import { FormField, TextField } from "@/components/text-field";
 import { saveAsset } from "../actions";
-import { ASSET_KIND_LABELS, ASSET_KINDS, OWNERSHIP_LABELS, OWNERSHIPS, type Ownership } from "../constants";
+import { ASSET_KIND_LABELS, ASSET_KINDS, OWNERSHIP_LABELS, type Ownership } from "../constants";
 
 export type AssetFormValues = { id: string; name: string; kind: string; ownership: Ownership; note: string | null };
 
-export function AssetForm({ asset, defaultOwnership }: { asset?: AssetFormValues; defaultOwnership: Ownership }) {
+// `ownerships` = pilihan "Milik" yang boleh dipakai orang ini (aset sendiri dan bersama).
+export function AssetForm({
+  asset,
+  defaultOwnership,
+  ownerships,
+}: {
+  asset?: AssetFormValues;
+  defaultOwnership: Ownership;
+  ownerships: readonly Ownership[];
+}) {
   return (
     <ActionForm
       action={saveAsset}
@@ -46,7 +55,7 @@ export function AssetForm({ asset, defaultOwnership }: { asset?: AssetFormValues
             <ChoiceCards
               name="ownership"
               label="Milik"
-              options={OWNERSHIPS.map((value) => ({ value, label: OWNERSHIP_LABELS[value] }))}
+              options={ownerships.map((value) => ({ value, label: OWNERSHIP_LABELS[value] }))}
               defaultValue={asset?.ownership ?? defaultOwnership}
             />
           </FormField>

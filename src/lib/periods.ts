@@ -12,6 +12,15 @@ export function parsePeriod(value: unknown): string | null {
   return match && Number(match[1]) >= 2000 && Number(match[1]) <= 2100 ? `${match[1]}-${match[2]}-01` : null;
 }
 
+// Batas tanggal catatan titipan yang ikut dihitung untuk satu periode: akhir bulan itu,
+// atau `today` bila bulannya masih berjalan (titipan yang baru dipakai langsung terbaca).
+// Keduanya "YYYY-MM-DD", jadi dibandingkan sebagai teks.
+export function entrustedCutoff(period: string, today: string) {
+  const lastDay = new Date(Date.UTC(Number(period.slice(0, 4)), Number(period.slice(5, 7)), 0)).getUTCDate();
+  const monthEnd = `${period.slice(0, 7)}-${String(lastDay).padStart(2, "0")}`;
+  return monthEnd < today ? monthEnd : today;
+}
+
 // "2026-12-01" → "2026-12"
 export const periodMonth = (period: string) => period.slice(0, 7);
 

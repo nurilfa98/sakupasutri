@@ -29,6 +29,13 @@
       "when": 1797237144391,
       "tag": "0003_temp_password",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797903640600,
+      "tag": "0004_deposit_and_fund_placements",
+      "breakpoints": true
     }
   ]
 }

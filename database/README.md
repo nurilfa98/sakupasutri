@@ -47,12 +47,13 @@ Aturan penamaan tabel/kolom/index dan penghapusan data ada di
 
 ## Riwayat migration
 
-| File                      | Isi                                                                                                                                    |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `0000_init`               | Semua tabel fase 1: akun, Ruang Keluarga, aset & saldo, dana titipan & pinjaman, undangan, dan log. Semua foreign key `RESTRICT`.      |
-| `0001_subscriptions`      | Masa coba di `households` dan tabel `subscriptions` (langganan tahunan). Ruang Keluarga yang sudah ada diberi masa coba 60 hari.       |
-| `0002_push_notifications` | Tabel `push_devices` (HP yang menerima notifikasi) dan `dedupe_key` di `notifications`.                                                |
-| `0003_temp_password`      | `temp_password_expires_at` di `users` (password sementara), role `DEVELOPER` menjadi `SUPERADMIN`, dan token verifikasi email dihapus. |
+| File                               | Isi                                                                                                                                    |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `0000_init`                        | Semua tabel fase 1: akun, Ruang Keluarga, aset & saldo, dana titipan & pinjaman, undangan, dan log. Semua foreign key `RESTRICT`.      |
+| `0001_subscriptions`               | Masa coba di `households` dan tabel `subscriptions` (langganan tahunan). Ruang Keluarga yang sudah ada diberi masa coba 60 hari.       |
+| `0002_push_notifications`          | Tabel `push_devices` (HP yang menerima notifikasi) dan `dedupe_key` di `notifications`.                                                |
+| `0003_temp_password`               | `temp_password_expires_at` di `users` (password sementara), role `DEVELOPER` menjadi `SUPERADMIN`, dan token verifikasi email dihapus. |
+| `0004_deposit_and_fund_placements` | Jenis aset `DEPOSIT` (Deposito) dan tabel `fund_placements`: di aset mana uang dana titipan disimpan.                                  |
 
 ### Database baru
 

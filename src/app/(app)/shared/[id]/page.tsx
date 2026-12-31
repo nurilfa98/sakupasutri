@@ -87,18 +87,20 @@ async function SharedFundContent({ id, year }: { id: string; year: unknown }) {
                 ))}
               </section>
             )}
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-3">
             {categories.length > 0 && (
               <CategoryBreakdown
                 title={`Terpakai untuk · ${period === UNDATED_PERIOD ? "Tanpa tanggal" : period}`}
                 categories={categories}
               />
             )}
+            <section id={ENTRIES_ANCHOR} className="flex min-w-0 scroll-mt-20 flex-col gap-1.5 md:scroll-mt-28">
+              <EntriesHeading periods={entryPeriodOptions(available, currentYear)} selected={period} />
+              <EntryList entries={entries} />
+            </section>
           </div>
-
-          <section id={ENTRIES_ANCHOR} className="flex min-w-0 scroll-mt-20 flex-col gap-1.5 md:scroll-mt-28">
-            <EntriesHeading periods={entryPeriodOptions(available, currentYear)} selected={period} />
-            <EntryList entries={entries} />
-          </section>
         </div>
       </CategoryFilterProvider>
     </>

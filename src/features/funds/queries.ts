@@ -3,12 +3,22 @@
 // Tidak ada satu pun query di sini yang menyentuh tabel aset.
 
 import "server-only";
-import { and, asc, count, desc, eq, gte, inArray, isNull, lte, sql, sum, type AnyColumn } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lte, or, sql, sum, type AnyColumn } from "drizzle-orm";
 import { io } from "next/cache";
+import type { AssetKind, Ownership } from "@/features/assets/constants";
 import type { Fund } from "@/features/households/access";
 import type { Spouse } from "@/features/households/constants";
 import { db, type Executor } from "@/lib/db";
-import { entrustedFunds, fundLoans, fundTransactions, fundViewers, loanRepayments, users } from "@/lib/db/schema";
+import {
+  assetAccounts,
+  entrustedFunds,
+  fundLoans,
+  fundPlacements,
+  fundTransactions,
+  fundViewers,
+  loanRepayments,
+  users,
+} from "@/lib/db/schema";
 import { UNDATED_PERIOD, type FundCategory, type FundDirection } from "./constants";
 
 export async function listFunds(householdId: string): Promise<Fund[]> {
@@ -235,4 +245,66 @@ export async function getFundCreatorName(fundId: string): Promise<string | null>
     .innerJoin(users, eq(users.id, entrustedFunds.createdBy))
     .where(eq(entrustedFunds.id, fundId));
   return row?.fullName ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// Tempat penyimpanan (fund_placements): hanya untuk suami & istri. Memuat nama
+// aset, jadi jangan dipakai di halaman keluarga besar.
+// ---------------------------------------------------------------------------
+
+export type PlacementTarget = {
+  id: string;
+  name: string;
+  kind: AssetKind;
+  ownership: Ownership;
+  amount: number; // yang sekarang tercatat; 0 = belum ada
+};
+
+// Aset yang boleh menyimpan uang dana ini: milik pengelolanya atau bersama (aset
+// pasangannya tidak). Aset yang sudah ditutup hanya tampil bila masih menyimpan titipan.
+export async function listPlacementTargets(fund: Fund): Promise<PlacementTarget[]> {
+  await io();
+  const rows = await db
+    .select({
+      id: assetAccounts.id,
+      name: assetAccounts.name,
+      kind: assetAccounts.kind,
+      ownership: assetAccounts.ownership,
+      amount: fundPlacements.amount,
+    })
+    .from(assetAccounts)
+    .leftJoin(
+      fundPlacements,
+      and(eq(fundPlacements.assetAccountId, assetAccounts.id), eq(fundPlacements.entrustedFundId, fund.id)),
+    )
+    .where(
+      and(
+        eq(assetAccounts.householdId, fund.householdId),
+        inArray(assetAccounts.ownership, [fund.holder, "JOINT"]),
+        or(eq(assetAccounts.isActive, true), sql`${fundPlacements.id} is not null`),
+      ),
+    )
+    .orderBy(asc(assetAccounts.sortOrder), asc(assetAccounts.name));
+  return rows.map((row) => ({
+    ...row,
+    kind: row.kind as AssetKind,
+    ownership: row.ownership as Ownership,
+    amount: row.amount ?? 0,
+  }));
+}
+
+export async function countPlacements(fundId: string): Promise<number> {
+  await io();
+  return db.$count(fundPlacements, eq(fundPlacements.entrustedFundId, fundId));
+}
+
+// Semua penempatan di Ruang Keluarga ini, untuk membagi aset menjadi milik sendiri
+// dan titipan.
+export async function listHouseholdPlacements(householdId: string): Promise<{ assetId: string; amount: number }[]> {
+  await io();
+  return db
+    .select({ assetId: fundPlacements.assetAccountId, amount: fundPlacements.amount })
+    .from(fundPlacements)
+    .innerJoin(entrustedFunds, eq(entrustedFunds.id, fundPlacements.entrustedFundId))
+    .where(eq(entrustedFunds.householdId, householdId));
 }

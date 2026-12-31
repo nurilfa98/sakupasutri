@@ -3,8 +3,9 @@
 //
 //   kekayaan bersih = total aset − uang titipan yang dipegang
 //
-// Titipan per tanggal 1 dihitung dari catatan Dana Titipan. Pengecualiannya bulan
-// lama hasil impor, yang angkanya tersimpan di balance_periods.entrusted_amount
+// Titipan tiap bulan dihitung dari catatan Dana Titipan sampai akhir bulan itu (atau
+// sampai hari ini bila bulannya masih berjalan; lihat entrustedCutoff). Pengecualiannya
+// bulan lama hasil impor, yang angkanya tersimpan di balance_periods.entrusted_amount
 // karena tanggal transaksinya tidak diketahui.
 
 import "server-only";
@@ -13,8 +14,10 @@ import { io } from "next/cache";
 import type { AssetKind, Ownership } from "@/features/assets/constants";
 import { heldAt, listFundMovements } from "@/features/funds/ledger";
 import type { Spouse } from "@/features/households/constants";
+import { zonedDateString } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { assetAccounts, assetBalances, balancePeriods, entrustedFunds } from "@/lib/db/schema";
+import { entrustedCutoff } from "@/lib/periods";
 
 export type AccountBalance = {
   accountId: string;
@@ -29,7 +32,6 @@ export type PeriodSummary = {
   accounts: AccountBalance[];
   assets: number; // total aset, termasuk uang titipan yang tercampur di dalamnya
   entrusted: number; // bagian yang bukan milik sendiri
-  entrustedBy: Record<Spouse, number>; // titipan yang dipegang suami / istri
   net: number; // kekayaan bersih
   byOwnership: Record<Ownership, number>; // sudah dikurangi titipan yang dipegang orangnya
 };
@@ -63,6 +65,7 @@ export async function listPeriodSummaries(householdId: string): Promise<PeriodSu
       .limit(1),
   ]);
 
+  const today = zonedDateString(new Date());
   const groups = new Map<string, typeof rows>();
   for (const row of rows) groups.set(row.period, [...(groups.get(row.period) ?? []), row]);
 
@@ -76,7 +79,11 @@ export async function listPeriodSummaries(householdId: string): Promise<PeriodSu
     }));
     const fixed = group[0].entrustedAmount;
     const entrustedOf = (holder: Spouse) =>
-      fixed === null ? heldAt(movements, period, holder) : (firstFund?.holder ?? "HUSBAND") === holder ? fixed : 0;
+      fixed === null
+        ? heldAt(movements, entrustedCutoff(period, today), holder)
+        : (firstFund?.holder ?? "HUSBAND") === holder
+          ? fixed
+          : 0;
     const assetsOf = (ownership: Ownership) =>
       accounts.filter((account) => account.ownership === ownership).reduce((total, { amount }) => total + amount, 0);
 
@@ -87,8 +94,7 @@ export async function listPeriodSummaries(householdId: string): Promise<PeriodSu
     };
     const assets = accounts.reduce((total, { amount }) => total + amount, 0);
     const entrusted = entrustedOf("HUSBAND") + entrustedOf("WIFE");
-    const entrustedBy = { HUSBAND: entrustedOf("HUSBAND"), WIFE: entrustedOf("WIFE") };
-    return { period, accounts, assets, entrusted, entrustedBy, net: assets - entrusted, byOwnership };
+    return { period, accounts, assets, entrusted, net: assets - entrusted, byOwnership };
   });
 }
 
@@ -152,7 +158,11 @@ export async function getBalanceSheet(householdId: string, period: string): Prom
 
   const fixed = current?.entrustedAmount ?? null;
   const entrustedOf = (holder: Spouse) =>
-    fixed === null ? heldAt(movements, period, holder) : (firstFund?.holder ?? "HUSBAND") === holder ? fixed : 0;
+    fixed === null
+      ? heldAt(movements, entrustedCutoff(period, zonedDateString(new Date())), holder)
+      : (firstFund?.holder ?? "HUSBAND") === holder
+        ? fixed
+        : 0;
 
   return {
     entries: accounts

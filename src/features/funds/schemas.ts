@@ -64,3 +64,14 @@ export const loanSchema = z
 export const repaymentSchema = z.object({ amount, repaymentDate: pastDate, note: optionalText(150) });
 
 export const idSchema = z.string().min(1).max(36);
+
+// Isian "Disimpan di mana" dikirim sebagai placement:<id aset> = jumlah (PLACEMENT_PREFIX). Kosong = 0.
+export const placementsSchema = z.record(
+  z.string().max(60),
+  z
+    .string()
+    .trim()
+    .refine((value) => /^\d*$/.test(value), "Isi dengan rupiah bulat")
+    .transform(Number)
+    .pipe(z.number().max(MAX_AMOUNT, "Jumlah terlalu besar")),
+);

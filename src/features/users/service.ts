@@ -15,6 +15,7 @@ import {
   entrustedFunds,
   errorLogs,
   fundLoans,
+  fundPlacements,
   fundTransactions,
   fundViewers,
   householdMembers,
@@ -77,6 +78,7 @@ export async function deleteAccount(tx: Transaction, user: { id: string; email: 
     fundTransactions,
     fundLoans,
     loanRepayments,
+    fundPlacements,
   ]) {
     await tx.update(table).set({ createdBy: null }).where(eq(table.createdBy, user.id));
     await tx.update(table).set({ updatedBy: null }).where(eq(table.updatedBy, user.id));

@@ -1,4 +1,5 @@
-// Isian "Catat saldo" untuk satu bulan. Tiap pemilik (Suami / Istri / Bersama)
+// Isian "Catat saldo" untuk satu bulan. Isinya hanya aset sendiri dan aset bersama
+// (disaring halamannya), masing-masing pemilik (Suami / Istri / Bersama)
 // punya tab dan tombol simpan sendiri, supaya angka bawaan pasangan yang belum
 // diperiksa tidak ikut tersimpan.
 //

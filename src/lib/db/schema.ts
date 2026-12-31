@@ -413,6 +413,25 @@ export const loanRepayments = pgTable(
   ],
 );
 
+// Di aset mana uang titipan disimpan (misal Rp30 juta di reksa dana saham). Hanya
+// untuk suami & istri: memuat nama aset, jadi TIDAK PERNAH ditampilkan ke keluarga
+// besar. Uang titipan yang tidak tercatat di sini dianggap ada di aset cair.
+export const fundPlacements = pgTable(
+  "fund_placements",
+  {
+    id: id(),
+    entrustedFundId: reference("entrusted_fund_id", () => entrustedFunds.id).notNull(),
+    assetAccountId: reference("asset_account_id", () => assetAccounts.id).notNull(),
+    amount: rupiah("amount").notNull(),
+    ...auditColumns(),
+  },
+  (t) => [
+    uniqueIndex("uq_fund_placements_entrusted_fund_id_asset_account_id").on(t.entrustedFundId, t.assetAccountId),
+    index("idx_fund_placements_asset_account_id").on(t.assetAccountId),
+    check("ck_fund_placements_amount", sql`${t.amount} > 0`),
+  ],
+);
+
 // Keluarga besar yang boleh MELIHAT satu dana titipan (dan hanya itu).
 export const fundViewers = pgTable(
   "fund_viewers",

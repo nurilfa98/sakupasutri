@@ -1,6 +1,6 @@
 // Daftar catatan dana titipan untuk satu tahun (dipilih di <EntriesHeading>),
 // dikelompokkan per bulan yang bisa dilipat, dengan pencarian dan tombol
-// "Tampilkan sisanya" per bulan. Dipakai pengelola (baris bisa diklik untuk diubah) dan
+// "Tampilkan N lainnya" per bulan. Dipakai pengelola (baris bisa diklik untuk diubah) dan
 // keluarga besar (hanya membaca). Ukuran huruf baris mengikuti daftar aset.
 
 "use client";
@@ -8,6 +8,7 @@
 import {
   ArrowDownLeftIcon,
   CarIcon,
+  ChevronDownIcon,
   EllipsisIcon,
   GraduationCapIcon,
   HammerIcon,
@@ -25,7 +26,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { CollapsibleSection } from "@/components/collapsible-section";
 import { Money } from "@/components/money";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { FundCategory } from "../constants";
@@ -51,7 +51,7 @@ const KIND_ICONS = { IN: ArrowDownLeftIcon, LOAN: HandCoinsIcon, REPAYMENT: Undo
 export function EntryList({ entries }: { entries: FundEntry[] }) {
   const { category, loading } = useCategoryFilter();
   const [query, setQuery] = useState("");
-  // Bulan yang sudah ditampilkan penuh (lewat "Tampilkan sisanya").
+  // Bulan yang sudah ditampilkan penuh (lewat "Tampilkan N lainnya").
   const [expanded, setExpanded] = useState<string[]>([]);
   // Buka/tutup pilihan pengguna per bulan; yang belum dipilih mengikuti bawaan.
   const [opened, setOpened] = useState<Record<string, boolean>>({});
@@ -127,12 +127,20 @@ export function EntryList({ entries }: { entries: FundEntry[] }) {
                 {shown.map((entry) => (
                   <EntryRow key={`${entry.kind}-${entry.id}`} entry={entry} />
                 ))}
+                {/* Baris penutup di dalam kartu, bukan tombol terpisah di bawahnya. */}
+                {rest > 0 && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => setExpanded((current) => [...current, month.label])}
+                      className="flex min-h-12 w-full items-center justify-center gap-1.5 text-sm font-semibold text-brand-soft-foreground outline-none hover:bg-brand-soft focus-visible:bg-brand-soft"
+                    >
+                      Tampilkan {rest} lainnya
+                      <ChevronDownIcon className="size-4" />
+                    </button>
+                  </li>
+                )}
               </ul>
-              {rest > 0 && (
-                <Button variant="outline" onClick={() => setExpanded((current) => [...current, month.label])}>
-                  Tampilkan sisanya ({rest})
-                </Button>
-              )}
             </div>
           </CollapsibleSection>
         );

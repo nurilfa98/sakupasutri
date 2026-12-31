@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { FormSkeleton } from "@/components/page-skeletons";
 import { AssetForm } from "@/features/assets/components/asset-form";
+import { manageableOwnerships } from "@/features/assets/constants";
 import { redirectIfReadOnly, requireHousehold } from "@/features/households/access";
 
 export const metadata: Metadata = {
@@ -29,7 +30,7 @@ async function NewAssetContent() {
   return (
     <Card>
       <CardContent>
-        <AssetForm defaultOwnership={household.spouse} />
+        <AssetForm defaultOwnership={household.spouse} ownerships={manageableOwnerships(household.spouse)} />
       </CardContent>
     </Card>
   );

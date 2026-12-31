@@ -17,7 +17,7 @@ Aturan penamaan, database, komponen, dan commit ada di [CONVENTIONS.md](./CONVEN
 │   │   ├── (public)/                       # login, register, change-password, forgot/reset-password, invite/[token]
 │   │   ├── (app)/layout.tsx                # header + bar menu bawah untuk semua halaman setelah login
 │   │   ├── (app)/page.tsx                  # beranda: kekayaan bersih, langkah awal akun baru, atau beranda admin
-│   │   ├── (app)/assets, balances          # aset & catat saldo bulanan (suami & istri)
+│   │   ├── (app)/assets, balances          # aset & catat saldo bulanan (saldo hanya diisi pemiliknya)
 │   │   ├── (app)/funds/[id]/…              # dana titipan: catatan, pinjaman, keluarga, riwayat
 │   │   ├── (app)/shared/[id]               # tampilan keluarga besar (hanya membaca)
 │   │   ├── (app)/account/…, notifications
@@ -29,7 +29,7 @@ Aturan penamaan, database, komponen, dan commit ada di [CONVENTIONS.md](./CONVEN
 │   │   ├── auth/              # daftar, login (email & Google), sesi perangkat, password
 │   │   ├── households/        # Ruang Keluarga; access.ts = SATU-SATUNYA penentu hak baca data keuangan
 │   │   ├── invitations/       # undangan pasangan & pengamat
-│   │   ├── assets/            # akun aset (CONTOH CRUD untuk fitur baru)
+│   │   ├── assets/            # akun aset (CONTOH CRUD untuk fitur baru); report.ts = hitungan Perkembangan aset (halaman & Excel)
 │   │   ├── balances/          # saldo bulanan & kekayaan bersih
 │   │   ├── dashboard/         # kartu & grafik beranda
 │   │   ├── funds/             # dana titipan & pinjaman; ledger.ts = semua hitungan sisa dana
@@ -58,6 +58,7 @@ Aturan penamaan, database, komponen, dan commit ada di [CONVENTIONS.md](./CONVEN
 │   │   ├── version.ts         # versi aplikasi untuk UI
 │   │   ├── env.ts             # validasi environment variable
 │   │   ├── email.ts, storage.ts   # layanan luar (opsional, fallback ke terminal/.storage)
+│   │   ├── excel.ts           # toExcel(): file .xlsx untuk unduh data
 │   │   └── dates.ts, periods.ts, format.ts, tokens.ts, request.ts, notify.ts (toast), utils.ts
 │   ├── types/                 # tipe global (ActionResult)
 │   ├── instrumentation.ts     # mencatat error server tak tertangani ke error_logs
@@ -175,7 +176,14 @@ pemilik aplikasi memakai akun lain.
 
 Keluarga besar tidak punya `householdId`, sehingga query aset tidak bisa
 dipanggil atas nama mereka. Halaman `/shared/[id]` hanya boleh memakai query dari
-`features/funds` dan `features/activity`.
+`features/funds` dan `features/activity`, **kecuali** query penempatan
+(`listPlacementTargets`, `countPlacements`, `listHouseholdPlacements`): tabel
+`fund_placements` memuat nama aset, jadi hanya untuk pengelola. Perubahannya dicatat
+`logActivity` tanpa `entrustedFundId` supaya tidak muncul di riwayat dana.
+
+Dana cair vs tidak cair ditentukan dari jenis aset (`ASSET_KIND_LIQUIDITY` di
+`features/assets/constants.ts`). Titipan yang tidak tercatat di `fund_placements`
+dianggap ada di aset cair.
 
 ### Pendaftaran
 

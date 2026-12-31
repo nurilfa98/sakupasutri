@@ -89,7 +89,7 @@ async function SubscriptionContent() {
       <Card>
         <CardHeader>
           <CardTitle>Unduh data</CardTitle>
-          <CardDescription>File CSV yang bisa dibuka dengan Excel.</CardDescription>
+          <CardDescription>File Excel (.xlsx) berisi tabel yang siap dibaca.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
           <ActionRow title="Aset & saldo" description="Saldo setiap aset per bulan dan kekayaan bersih">

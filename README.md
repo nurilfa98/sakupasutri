@@ -4,7 +4,7 @@ Aplikasi web (PWA) untuk suami istri mencatat aset berdua dan **memisahkan uang
 titipan keluarga dari uang sendiri**.
 
 - **Ruang Keluarga**: suami dan istri melihat aset satu sama lain. Saldo dicatat
-  sebulan sekali per tanggal 1; kekayaan bersih = aset − titipan.
+  sebulan sekali; kekayaan bersih = aset − titipan.
 - **Dana Titipan**: uang masuk, uang keluar, pinjaman beserta cicilannya, dan foto
   bukti. Keluarga besar diundang lewat tautan dan hanya melihat dana ini, tidak
   pernah melihat aset.

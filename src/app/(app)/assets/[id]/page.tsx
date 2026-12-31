@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageSkeleton } from "@/components/page-skeletons";
 import { AssetActions } from "@/features/assets/components/asset-actions";
 import { AssetForm } from "@/features/assets/components/asset-form";
-import { ASSET_KIND_LABELS, OWNERSHIP_LABELS } from "@/features/assets/constants";
+import { ASSET_KIND_LABELS, canManageAsset, manageableOwnerships, OWNERSHIP_LABELS } from "@/features/assets/constants";
 import { getAsset, listAssetHistory } from "@/features/assets/queries";
 import { Delta } from "@/features/balances/components/delta";
 import { requireHousehold } from "@/features/households/access";
@@ -37,6 +37,8 @@ async function AssetContent({ id }: { id: string }) {
   const asset = await getAsset(household.id, id);
   if (!asset) notFound();
   const history = await listAssetHistory(asset.id);
+  // Aset pasangan hanya bisa dilihat.
+  const editable = canManageAsset(household.spouse, asset.ownership);
 
   return (
     <>
@@ -68,22 +70,35 @@ async function AssetContent({ id }: { id: string }) {
           )}
         </CardContent>
       </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Ubah data</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <AssetForm asset={asset} defaultOwnership={asset.ownership} />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardContent>
-          <AssetActions
-            asset={{ id: asset.id, name: asset.name, isActive: asset.isActive }}
-            hasHistory={history.length > 0}
-          />
-        </CardContent>
-      </Card>
+      {editable ? (
+        <>
+          <Card>
+            <CardHeader>
+              <CardTitle>Ubah data</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <AssetForm
+                asset={asset}
+                defaultOwnership={asset.ownership}
+                ownerships={manageableOwnerships(household.spouse)}
+              />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent>
+              <AssetActions
+                asset={{ id: asset.id, name: asset.name, isActive: asset.isActive }}
+                hasHistory={history.length > 0}
+              />
+            </CardContent>
+          </Card>
+        </>
+      ) : (
+        <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
+          Aset ini milik {OWNERSHIP_LABELS[asset.ownership].toLowerCase()}. Hanya pemiliknya yang bisa mengubah atau
+          menutupnya.
+        </p>
+      )}
     </>
   );
 }

@@ -1,4 +1,6 @@
-// Tombol Keluar di halaman Akun.
+// Tombol Keluar di halaman Akun. Selebar halaman dengan warna merah lembut (pola umum
+// aplikasi HP untuk keluar akun), jadi jelas berbeda dari menu di atasnya tetapi tidak
+// sekeras tombol merah penuh.
 
 "use client";
 
@@ -9,7 +11,7 @@ import { useLogout } from "../hooks/use-logout";
 export function LogoutButton() {
   const { isPending, logout } = useLogout();
   return (
-    <Button variant="outline" size="lg" className="text-sm" disabled={isPending} onClick={logout}>
+    <Button variant="destructive" size="lg" className="w-full" disabled={isPending} onClick={logout}>
       <LogOutIcon />
       {isPending ? "Keluar..." : "Keluar dari akun"}
     </Button>

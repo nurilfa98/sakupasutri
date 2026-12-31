@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.0](https://github.com/nurilfa98/sakupasutri/compare/v0.2.0...v0.3.0) (2026-12-31)
+
+
+### Fitur baru
+
+* **assets:** baris Bersama di Saldo per bulan ([0950f50](https://github.com/nurilfa98/sakupasutri/commit/0950f5087d7cb88c85912c5f33a9e43498e16254))
+* **dashboard:** pengingat saldo menunjuk bulan tertinggal paling lama ([80e4a4e](https://github.com/nurilfa98/sakupasutri/commit/80e4a4ef91a8b16b6a750a06eec3fe7079ab7ec4))
+
+
+### Perbaikan bug
+
+* **vercel:** update vercel.json ([3e33145](https://github.com/nurilfa98/sakupasutri/commit/3e33145d413e2ac56c0bb4ebc9686d9cf28abbc2))
+* **vercel:** update vercel.json ([c407d99](https://github.com/nurilfa98/sakupasutri/commit/c407d99e9b1132e27ca349a030e4221796636e78))
+
 ## [0.2.0](https://github.com/nurilfa98/sakupasutri/compare/v0.1.0...v0.2.0) (2026-12-31)
 
 
